@@ -4,7 +4,7 @@ on:
   push:
 
 env:
-  FRONTEND_PATH: /var/www/emma.the-hivemind.be/webtopics
+  FRONTEND_PATH: /var/www/emma.the-hivemind.be/web-topics
 
 jobs:
   build:
@@ -34,7 +34,7 @@ jobs:
     concurrency: staging-web-topics-frontend
     environment:
       name: staging
-      url: https://emma.the-hivemind.be/webtopics/
+      url: https://emma.the-hivemind.be/web-topics/
     steps:
       - uses: actions/download-artifact@v4
         with:
