@@ -1,61 +1,75 @@
-name: frontend
+# Elke push: bouwen (type-check + vite build). Push naar "staging": online op /web-topics/
+name: Deploy web-topics frontend
 
 on:
   push:
+  workflow_dispatch:
 
-env:
-  FRONTEND_PATH: /var/www/emma.the-hivemind.be/web-topics
+concurrency:
+  group: web-topics-frontend-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  build-deploy:
     runs-on: ubuntu-latest
+
+    env:
+      DEPLOY_PATH: /var/www/emma.the-hivemind.be/web-topics
+      SERVER_IP: ${{ secrets.SERVER_IP }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - name: Code ophalen
+        uses: actions/checkout@v5
+
+      - name: pnpm installeren
+        uses: pnpm/action-setup@v4
         with:
           version: 10
-      - uses: actions/setup-node@v4
+
+      - name: Node installeren
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: frontend-dist
-          path: dist/
-          retention-days: 1
 
-  deploy:
-    if: github.ref == 'refs/heads/staging'
-    needs: build
-    runs-on: ubuntu-latest
-    concurrency: staging-web-topics-frontend
-    environment:
-      name: staging
-      url: https://emma.the-hivemind.be/web-topics/
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: frontend-dist
-          path: dist/
+      - name: Dependencies installeren
+        run: pnpm install --frozen-lockfile
 
-      - name: Set up SSH
+      - name: Bouwen
+        run: pnpm build
+
+      - name: Secrets controleren
+        if: github.ref == 'refs/heads/staging'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SERVER_IP: ${{ secrets.SERVER_IP }}
+        run: |
+          missing=0
+          for name in SERVER_IP SSH_USER SSH_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name ontbreekt of is leeg"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: SSH-sleutel instellen
+        if: github.ref == 'refs/heads/staging'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
+          if ! ssh-keyscan -T 15 -H "$SERVER_IP" >> ~/.ssh/known_hosts 2>/dev/null \
+             || ! grep -q . ~/.ssh/known_hosts; then
+            echo "::error::Kan geen SSH-verbinding maken met de server (poort 22)"
+            exit 1
+          fi
 
-      - name: Deploy frontend
-        env:
-          SSH_USER: ${{ secrets.SSH_USER }}
-          SERVER_IP: ${{ secrets.SERVER_IP }}
+      - name: Build uploaden
+        if: github.ref == 'refs/heads/staging'
         run: |
-          rsync -az --delete \
+          rsync -avz --delete --mkpath \
             -e "ssh -i ~/.ssh/deploy_key" \
-            dist/ "$SSH_USER@$SERVER_IP:$FRONTEND_PATH/"
+            dist/ "$SSH_USER@$SERVER_IP:$DEPLOY_PATH/"
