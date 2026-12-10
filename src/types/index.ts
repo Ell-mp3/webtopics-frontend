@@ -63,9 +63,33 @@ export interface WebmentionGroups {
   mentions: Webmention[]
 }
 
+/** GET /v1/posts/{slug} */
 export interface PostDetail extends Post {
   content_html: string
   webmentions: WebmentionGroups
+}
+
+/** GET /v1/reader */
+export interface FeedSource {
+  id: number
+  title: string
+  url: string
+  site_url: string | null
+}
+
+export interface ReaderItem {
+  title: string
+  url: string
+  published_at: string | null
+  summary: string
+  source: string
+  source_url: string
+}
+
+export interface ReaderResponse {
+  sources: FeedSource[]
+  items: ReaderItem[]
+  errors: { source: string; url: string }[]
 }
 
 export interface Paginated<T> {

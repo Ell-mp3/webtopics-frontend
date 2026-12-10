@@ -6,6 +6,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView },
     { path: '/posts/:slug', name: 'post', component: () => import('../views/PostView.vue') },
+    { path: '/lezer', name: 'reader', component: () => import('../views/ReaderView.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })

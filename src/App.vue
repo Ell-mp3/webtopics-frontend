@@ -8,6 +8,7 @@ import { API_BASE } from '@/api'
     <RouterLink to="/" class="site-title">Web Topics</RouterLink>
     <nav>
       <RouterLink to="/">Posts</RouterLink>
+      <RouterLink :to="{ name: 'reader' }">Lezer</RouterLink>
       <a :href="`${API_BASE}/feed.xml`">RSS</a>
     </nav>
   </header>
