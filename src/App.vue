@@ -9,6 +9,7 @@ import { API_BASE } from '@/api'
     <nav>
       <RouterLink to="/">Posts</RouterLink>
       <RouterLink :to="{ name: 'reader' }">Lezer</RouterLink>
+      <RouterLink :to="{ name: 'webmentions' }">Webmentions</RouterLink>
       <a :href="`${API_BASE}/feed.xml`">RSS</a>
     </nav>
   </header>

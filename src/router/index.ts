@@ -7,6 +7,7 @@ const router = createRouter({
     { path: '/', name: 'home', component: HomeView },
     { path: '/posts/:slug', name: 'post', component: () => import('../views/PostView.vue') },
     { path: '/lezer', name: 'reader', component: () => import('../views/ReaderView.vue') },
+    { path: '/webmentions', name: 'webmentions', component: () => import('../views/WebmentionsView.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })

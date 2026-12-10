@@ -63,6 +63,23 @@ export interface WebmentionGroups {
   mentions: Webmention[]
 }
 
+export interface PostRef {
+  title: string
+  slug: string
+  url: string
+}
+
+/** GET /v1/webmentions/sent */
+export interface SentWebmention {
+  id: number
+  target: string
+  endpoint: string | null
+  status: string
+  http_status: number | null
+  sent_at: string | null
+  post?: PostRef
+}
+
 /** GET /v1/posts/{slug} */
 export interface PostDetail extends Post {
   content_html: string
