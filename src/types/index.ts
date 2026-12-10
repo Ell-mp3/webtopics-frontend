@@ -28,6 +28,46 @@ export interface Post {
   place?: Place | null
 }
 
+export type WebmentionType = 'like' | 'repost' | 'reply' | 'mention'
+
+export interface Webmention {
+  id: number
+  type: WebmentionType
+  source: string
+  target: string
+  author: {
+    name: string | null
+    url: string | null
+    photo: string | null
+  }
+  content: string | null
+  published_at: string | null
+  received_at: string
+  post?: {
+    title: string
+    slug: string
+    url: string
+  }
+}
+
+export interface WebmentionGroups {
+  counts: {
+    likes: number
+    reposts: number
+    replies: number
+    mentions: number
+  }
+  likes: Webmention[]
+  reposts: Webmention[]
+  replies: Webmention[]
+  mentions: Webmention[]
+}
+
+export interface PostDetail extends Post {
+  content_html: string
+  webmentions: WebmentionGroups
+}
+
 export interface Paginated<T> {
   data: T[]
   links: {
