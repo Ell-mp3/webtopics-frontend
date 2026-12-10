@@ -21,7 +21,8 @@ export default defineConfig({
     proxy: {
       '/web-topics/api': {
         target: 'http://localhost:8000',
-        rewrite: (p) => p.replace(/^\/web-topics/, ''),
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/web-topics\/api/, ''),
       },
     },
   },

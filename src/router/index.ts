@@ -1,8 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import TopicsView from '../views/TopicsView.vue'
+import HomeView from '../views/HomeView.vue'
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [{ path: '/', name: 'topics', component: TopicsView },],
+  routes: [
+    { path: '/', name: 'home', component: HomeView },
+    { path: '/posts/:slug', name: 'post', component: () => import('../views/PostView.vue') },
+  ],
+  scrollBehavior: () => ({ top: 0 }),
 })
 
 export default router
