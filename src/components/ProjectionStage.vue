@@ -53,8 +53,7 @@ watch(
         STORAGE_KEY,
         JSON.stringify({ corners: corners.value, mask: mask.value }),
       )
-    } catch {
-    }
+    } catch {}
   },
   { deep: true },
 )
@@ -183,8 +182,8 @@ onBeforeUnmount(() => {
           Hoeken: sleep 1–4 naar de hoeken van het vlak · R = reset · Esc = klaar
         </template>
         <template v-else>
-          Masker: klik om punten toe te voegen, sleep om te verplaatsen · Backspace = laatste
-          punt weg · R = wissen · Esc = klaar
+          Masker: klik om punten toe te voegen, sleep om te verplaatsen · Backspace = laatste punt
+          weg · R = wissen · Esc = klaar
         </template>
       </p>
     </div>
@@ -245,7 +244,9 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: #ff0;
   color: #000;
-  font: 600 12px system-ui, sans-serif;
+  font:
+    600 12px system-ui,
+    sans-serif;
   cursor: grab;
   user-select: none;
 }
@@ -260,7 +261,9 @@ onBeforeUnmount(() => {
   background: rgb(0 0 0 / 0.8);
   color: #ff0;
   border-radius: 4px;
-  font: 14px system-ui, sans-serif;
+  font:
+    14px system-ui,
+    sans-serif;
   white-space: nowrap;
 }
 </style>

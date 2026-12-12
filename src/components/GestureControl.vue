@@ -81,8 +81,7 @@ function loop(m: HandModel, video: HTMLVideoElement) {
       current.value = gesture
       const fire = debouncer.update(gesture, performance.now())
       if (fire) act(fire)
-    } catch {
-    }
+    } catch {}
     if (running) raf = requestAnimationFrame(frame)
   }
   raf = requestAnimationFrame(frame)
@@ -156,7 +155,9 @@ onBeforeUnmount(() => {
   background: rgb(0 0 0 / 0.85);
   color: #fff;
   border-radius: 8px;
-  font: 14px system-ui, sans-serif;
+  font:
+    14px system-ui,
+    sans-serif;
 }
 
 video {

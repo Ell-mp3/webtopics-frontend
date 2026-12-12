@@ -97,7 +97,8 @@ async function load() {
     const result = await api<ReaderResponse>(qs ? `/reader?${qs}` : '/reader')
     if (id === requestId) data.value = result
   } catch {
-    if (id === requestId) error.value = 'De feeds konden niet geladen worden. Probeer het later opnieuw.'
+    if (id === requestId)
+      error.value = 'De feeds konden niet geladen worden. Probeer het later opnieuw.'
   } finally {
     if (id === requestId) loading.value = false
   }
@@ -151,7 +152,7 @@ function titleOf(item: ReaderItem): string {
       <ul>
         <li v-for="e in data.errors" :key="e.url">
           {{ e.source }} (<a :href="e.url" rel="noopener">{{ e.url }}</a
-        >)
+          >)
         </li>
       </ul>
     </div>

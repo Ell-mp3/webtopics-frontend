@@ -10,7 +10,9 @@ const FOCUSABLE = [
 
 const isVisible = (el: HTMLElement) => el.getClientRects().length > 0
 
-export function focusableElements(visible: (el: HTMLElement) => boolean = isVisible): HTMLElement[] {
+export function focusableElements(
+  visible: (el: HTMLElement) => boolean = isVisible,
+): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     (el) => visible(el) && !el.closest('[inert], [aria-hidden="true"], [data-gesture-skip]'),
   )
