@@ -16,13 +16,13 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  base: '/web-topics/',
+  base: '/webtopics/',
   server: {
     proxy: {
-      '/web-topics/api': {
+      '/backend/webtopics': {
         target: 'http://localhost:8000',
         changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/web-topics\/api/, ''),
+        rewrite: (p) => p.replace(/^\/backend\/webtopics/, ''),
       },
     },
   },
