@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { API_BASE } from '@/api'
+
+const route = useRoute()
 </script>
 
 <template>
-  <header class="site-header">
+  <header v-if="!route.meta.bare" class="site-header">
     <RouterLink to="/" class="site-title">Web Topics</RouterLink>
     <nav>
       <RouterLink to="/">Posts</RouterLink>
@@ -16,7 +18,7 @@ import { API_BASE } from '@/api'
     </nav>
   </header>
 
-  <main class="site-main">
+  <main :class="{ 'site-main': !route.meta.bare }">
     <RouterView />
   </main>
 </template>

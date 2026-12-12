@@ -12,6 +12,7 @@ import OSM from 'ol/source/OSM'
 import VectorSource from 'ol/source/Vector'
 import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
 import { fromLonLat } from 'ol/proj'
+import { isEmpty } from 'ol/extent'
 import 'ol/ol.css'
 import { api, ApiError } from '@/api'
 import type { Category, PlacePostProperties, PlacesGeoJson, SparqlResult } from '@/types'
@@ -25,6 +26,13 @@ interface PlaceGroup {
   wikidataId: string | null
   lonLat: [number, number]
   posts: MapPost[]
+}
+
+interface SparqlPlace {
+  uri: string
+  name: string
+  lonLat: [number, number]
+  wikidata: string | null
 }
 
 const route = useRoute()
@@ -104,14 +112,58 @@ const activeGroup = ref<PlaceGroup | null>(null)
 
 let map: OlMap | null = null
 let overlay: Overlay | null = null
-const markerSource = new VectorSource()
+let fitted = false
 
-interface SparqlPlace {
-  uri: string
-  name: string
-  lonLat: [number, number]
-  wikidata: string | null
+function cssVar(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
+
+const markerSource = new VectorSource()
+const markerLayer = new VectorLayer({
+  source: markerSource,
+  style: (feature: FeatureLike) => {
+    const count = feature.get('count') as number
+    return new Style({
+      image: new CircleStyle({
+        radius: count > 1 ? 11 : 8,
+        fill: new Fill({ color: cssVar('--c-text') }),
+        stroke: new Stroke({ color: cssVar('--c-bg'), width: 2 }),
+      }),
+      text:
+        count > 1
+          ? new Text({
+            text: String(count),
+            font: '600 11px system-ui, sans-serif',
+            fill: new Fill({ color: cssVar('--c-bg') }),
+          })
+          : undefined,
+    })
+  },
+})
+
+function renderMarkers() {
+  markerSource.clear()
+  markerSource.addFeatures(
+    [...groups.value.values()].map(
+      (g) =>
+        new Feature({
+          geometry: new Point(fromLonLat(g.lonLat)),
+          key: g.key,
+          count: g.posts.length,
+        }),
+    ),
+  )
+
+  if (activeGroup.value && !groups.value.has(activeGroup.value.key)) closePopup()
+
+  const extent = markerSource.getExtent()
+  if (!fitted && map && extent && !isEmpty(extent)) {
+    map.getView().fit(extent, { padding: [48, 48, 48, 48], maxZoom: 12 })
+    fitted = true
+  }
+}
+
+watch(groups, renderMarkers)
 
 const SPARQL_QUERY = '13-places-with-coordinates'
 const showSparql = ref(false)
@@ -139,18 +191,11 @@ async function loadSparql() {
   sparqlError.value = null
   try {
     const res = await api<SparqlResult>(`/sparql/queries/${SPARQL_QUERY}`)
-    sparqlPlaces.value = res.rows.flatMap((row) => {
+    sparqlPlaces.value = res.rows.flatMap((row): SparqlPlace[] => {
       const lat = Number(row.lat)
       const lng = Number(row.long)
       if (!row.place || !row.name || !Number.isFinite(lat) || !Number.isFinite(lng)) return []
-      return [
-        {
-          uri: row.place,
-          name: row.name,
-          lonLat: [lng, lat],
-          wikidata: row.wikidata ?? null,
-        },
-      ]
+      return [{ uri: row.place, name: row.name, lonLat: [lng, lat], wikidata: row.wikidata ?? null }]
     })
     sparqlSource.clear()
     sparqlSource.addFeatures(
@@ -174,62 +219,17 @@ watch(showSparql, (on) => {
   if (!on && activeSparql.value) closePopup()
 })
 
-function openSparqlPopup(place: SparqlPlace) {
-  activeGroup.value = null
-  activeSparql.value = place
-  overlay?.setPosition(fromLonLat(place.lonLat))
-}
-
-let fitted = false
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-function markerStyle(feature: FeatureLike): Style {
-  const count = feature.get('count') as number
-  return new Style({
-    image: new CircleStyle({
-      radius: count > 1 ? 11 : 8,
-      fill: new Fill({ color: cssVar('--c-text') }),
-      stroke: new Stroke({ color: cssVar('--c-bg'), width: 2 }),
-    }),
-    text:
-      count > 1
-        ? new Text({
-            text: String(count),
-            font: '600 11px system-ui, sans-serif',
-            fill: new Fill({ color: cssVar('--c-bg') }),
-          })
-        : undefined,
-  })
-}
-
-function renderMarkers() {
-  markerSource.clear()
-  markerSource.addFeatures(
-    [...groups.value.values()].map(
-      (g) =>
-        new Feature({
-          geometry: new Point(fromLonLat(g.lonLat)),
-          key: g.key,
-          count: g.posts.length,
-        }),
-    ),
-  )
-
-  if (activeGroup.value && !groups.value.has(activeGroup.value.key)) closePopup()
-
-  if (!fitted && map && markerSource.getFeatures().length) {
-    map.getView().fit(markerSource.getExtent(), { padding: [48, 48, 48, 48], maxZoom: 12 })
-    fitted = true
-  }
-}
-
+// ---- popup ----
 function openPopup(group: PlaceGroup) {
   activeSparql.value = null
   activeGroup.value = group
   overlay?.setPosition(fromLonLat(group.lonLat))
+}
+
+function openSparqlPopup(place: SparqlPlace) {
+  activeGroup.value = null
+  activeSparql.value = place
+  overlay?.setPosition(fromLonLat(place.lonLat))
 }
 
 function closePopup() {
@@ -239,26 +239,22 @@ function closePopup() {
 }
 
 onMounted(() => {
-  overlay = new Overlay({
+  const popup = new Overlay({
     element: popupEl.value!,
     positioning: 'bottom-center',
     offset: [0, -16],
     autoPan: { animation: { duration: 250 } },
   })
 
-  map = new OlMap({
+  const olMap = new OlMap({
     target: mapEl.value!,
-    layers: [
-      new TileLayer({ source: new OSM() }),
-      sparqlLayer,
-      new VectorLayer({ source: markerSource, style: markerStyle }),
-    ],
-    overlays: [overlay],
+    layers: [new TileLayer({ source: new OSM() }), sparqlLayer, markerLayer],
+    overlays: [popup],
     view: new View({ center: fromLonLat([3.709359, 51.056459]), zoom: 8 }),
   })
 
-  map.on('singleclick', (e) => {
-    const hit = map!.forEachFeatureAtPixel(e.pixel, (feature, layer) => ({ feature, layer }), {
+  olMap.on('singleclick', (e) => {
+    const hit = olMap.forEachFeatureAtPixel(e.pixel, (feature, layer) => ({ feature, layer }), {
       hitTolerance: 4,
     })
     if (!hit) return closePopup()
@@ -273,14 +269,15 @@ onMounted(() => {
     else closePopup()
   })
 
-  map.on('pointermove', (e) => {
-    map!.getTargetElement().style.cursor = map!.hasFeatureAtPixel(e.pixel) ? 'pointer' : ''
+  olMap.on('pointermove', (e) => {
+    const el = olMap.getTargetElement()
+    if (el) el.style.cursor = olMap.hasFeatureAtPixel(e.pixel) ? 'pointer' : ''
   })
 
+  map = olMap
+  overlay = popup
   renderMarkers()
 })
-
-watch(groups, renderMarkers)
 
 onBeforeUnmount(() => {
   map?.setTarget(undefined)
@@ -295,9 +292,7 @@ load()
 <template>
   <section>
     <h1>Kaart</h1>
-    <p class="intro">
-      Alle posts met een locatie. Klik op een punt om de posts van die plek te zien.
-    </p>
+    <p class="intro">Alle posts met een locatie. Klik op een punt om de posts van die plek te zien.</p>
 
     <div
       v-if="filterCategories.length"
@@ -305,23 +300,6 @@ load()
       role="group"
       aria-label="Filter op categorie"
     >
-      <div class="sparql-toggle">
-        <label>
-          <input v-model="showSparql" type="checkbox" />
-          Toon plaatsen uit de triplestore (SPARQL)
-        </label>
-        <span v-if="sparqlLoading" class="status">Query uitvoeren…</span>
-        <span v-else-if="sparqlError" class="status" role="alert">
-          {{ sparqlError }}
-          <button type="button" @click="loadSparql">Opnieuw</button>
-        </span>
-        <span v-else-if="showSparql" class="status">
-          {{ sparqlPlaces.length }} plaatsen ·
-          <RouterLink :to="{ name: 'sparql', query: { query: SPARQL_QUERY } }"
-            >bekijk de query</RouterLink
-          >
-        </span>
-      </div>
       <button type="button" :aria-pressed="!selected" @click="selectCategory('')">
         Alles <span class="count">{{ posts.length }}</span>
       </button>
@@ -336,18 +314,36 @@ load()
       </button>
     </div>
 
+    <div class="sparql-toggle">
+      <label>
+        <input v-model="showSparql" type="checkbox" />
+        Toon plaatsen uit de triplestore (SPARQL)
+      </label>
+      <span v-if="sparqlLoading" class="status">Query uitvoeren…</span>
+      <span v-else-if="sparqlError" class="status" role="alert">
+        {{ sparqlError }}
+        <button type="button" @click="loadSparql">Opnieuw</button>
+      </span>
+      <span v-else-if="showSparql" class="status">
+        {{ sparqlPlaces.length }} plaatsen ·
+        <RouterLink :to="{ name: 'sparql', query: { query: SPARQL_QUERY } }">bekijk de query</RouterLink>
+      </span>
+    </div>
+
     <p v-if="loading" class="status">Plaatsen laden…</p>
     <div v-else-if="error" class="status" role="alert">
       <p>{{ error }}</p>
       <button type="button" @click="load">Opnieuw proberen</button>
     </div>
     <p v-else class="status">
-      {{ groups.size }} {{ groups.size === 1 ? 'plaats' : 'plaatsen' }} · {{ visiblePosts.length }}
-      {{ visiblePosts.length === 1 ? 'post' : 'posts' }}
+      {{ groups.size }} {{ groups.size === 1 ? 'plaats' : 'plaatsen' }} ·
+      {{ visiblePosts.length }} {{ visiblePosts.length === 1 ? 'post' : 'posts' }}
     </p>
 
     <div ref="mapEl" class="map" />
-    <div ref="popupEl" class="popup" v-show="activeGroup || activeSparql">
+
+    <!-- OpenLayers moves this element into the map as an overlay -->
+    <div v-show="activeGroup || activeSparql" ref="popupEl" class="popup">
       <template v-if="activeGroup">
         <button type="button" class="close" aria-label="Sluiten" @click="closePopup">×</button>
         <h2>
@@ -369,6 +365,7 @@ load()
           </li>
         </ul>
       </template>
+
       <template v-else-if="activeSparql">
         <button type="button" class="close" aria-label="Sluiten" @click="closePopup">×</button>
         <h2>{{ activeSparql.name }}</h2>
@@ -430,6 +427,22 @@ button[aria-pressed='true'] .count {
   color: inherit;
 }
 
+.sparql-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--space);
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.sparql-toggle label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: pointer;
+}
+
 .map {
   height: 70vh;
   border: 1px solid var(--c-border);
@@ -472,6 +485,13 @@ button[aria-pressed='true'] .count {
   font-size: 0.8rem;
 }
 
+.popup .source,
+.popup .coords {
+  margin: 0 0 0.25rem;
+  color: var(--c-muted);
+  font-size: 0.8rem;
+}
+
 .close {
   position: absolute;
   top: 0.25rem;
@@ -481,27 +501,5 @@ button[aria-pressed='true'] .count {
   background: none;
   font-size: 1.25rem;
   line-height: 1.5;
-}
-.sparql-toggle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem var(--space);
-  margin: 0.75rem 0 0;
-  font-size: 0.9rem;
-}
-
-.sparql-toggle label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  cursor: pointer;
-}
-
-.popup .source,
-.popup .coords {
-  margin: 0 0 0.25rem;
-  color: var(--c-muted);
-  font-size: 0.8rem;
 }
 </style>

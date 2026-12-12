@@ -10,6 +10,7 @@ const router = createRouter({
     { path: '/webmentions', name: 'webmentions', component: () => import('../views/WebmentionsView.vue') },
     { path: '/sparql', name: 'sparql', component: () => import('../views/SparqlView.vue') },
     { path: '/kaart', name: 'map', component: () => import('../views/MapView.vue') },
+    { path: '/projectie', name: 'projection', component: () => import('../views/ProjectionView.vue'), meta: { bare: true } },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })

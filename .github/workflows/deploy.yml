@@ -34,9 +34,20 @@ jobs:
 
       - name: Dependencies installeren
         run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: '0' # Cypress binary not needed in CI
+
+      - name: Linten
+        run: pnpm lint-check
+
+      - name: Types controleren
+        run: pnpm type-check
+
+      - name: Unit tests
+        run: pnpm test:unit:run
 
       - name: Bouwen
-        run: pnpm build
+        run: pnpm build-only
 
       - name: Secrets controleren
         if: github.ref == 'refs/heads/staging'
