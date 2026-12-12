@@ -133,3 +133,24 @@ export interface SparqlResult extends SparqlQuery {
   rows: Record<string, string | undefined>[]
   count: number
 }
+
+export interface PlacePostProperties {
+  title: string
+  slug: string
+  summary: string | null
+  url: string
+  published_at: string | null
+  category: string | null
+  place: string
+  wikidata_id: string | null
+}
+
+export interface PlacesGeoJson {
+  type: 'FeatureCollection'
+  features: {
+    type: 'Feature'
+    id: number
+    geometry: { type: 'Point'; coordinates: [number, number] }
+    properties: PlacePostProperties
+  }[]
+}

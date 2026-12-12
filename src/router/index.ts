@@ -9,6 +9,7 @@ const router = createRouter({
     { path: '/lezer', name: 'reader', component: () => import('../views/ReaderView.vue') },
     { path: '/webmentions', name: 'webmentions', component: () => import('../views/WebmentionsView.vue') },
     { path: '/sparql', name: 'sparql', component: () => import('../views/SparqlView.vue') },
+    { path: '/kaart', name: 'map', component: () => import('../views/MapView.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })

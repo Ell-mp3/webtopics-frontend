@@ -11,6 +11,7 @@ import { API_BASE } from '@/api'
       <RouterLink :to="{ name: 'reader' }">Lezer</RouterLink>
       <RouterLink :to="{ name: 'webmentions' }">Webmentions</RouterLink>
       <RouterLink :to="{ name: 'sparql' }">SPARQL</RouterLink>
+      <RouterLink :to="{ name: 'map' }">Kaart</RouterLink>
       <a :href="`${API_BASE}/feed.xml`">RSS</a>
     </nav>
   </header>
