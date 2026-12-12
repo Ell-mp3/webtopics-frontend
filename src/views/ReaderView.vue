@@ -17,6 +17,7 @@ interface ReaderItem {
   url: string
   published_at: string | null
   summary: string
+  image: string | null
   source: string
   source_id: number
   source_url: string
@@ -41,6 +42,8 @@ const router = useRouter()
 const data = ref<ReaderResponse | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
+
+const brokenImages = ref(new Set<string>())
 
 function queryNumber(value: unknown): number | null {
   const n = Number(Array.isArray(value) ? value[0] : value)
@@ -83,6 +86,14 @@ function go(source: number | null, newPage = 1) {
       ...(newPage > 1 ? { pagina: String(newPage) } : {}),
     },
   })
+}
+
+function showImage(item: ReaderItem): boolean {
+  return Boolean(item.image) && !brokenImages.value.has(item.image as string)
+}
+
+function onImageError(item: ReaderItem) {
+  if (item.image) brokenImages.value.add(item.image)
 }
 
 function titleOf(item: ReaderItem): string {
@@ -137,18 +148,46 @@ function titleOf(item: ReaderItem): string {
     <p v-if="data.items.length === 0" class="status">Geen berichten gevonden.</p>
 
     <ol v-else class="items" :class="{ busy: loading }" :aria-busy="loading">
-      <li v-for="item in data.items" :key="`${item.source_id}-${item.url}`" class="item">
-        <h2>
-          <a :href="item.url" rel="noopener">{{ titleOf(item) }}</a>
-        </h2>
-        <p class="meta">
-          <a :href="item.source_url" rel="noopener">{{ item.source }}</a>
-          <template v-if="item.published_at">
-            ·
-            <time :datetime="item.published_at">{{ formatDate(item.published_at) }}</time>
-          </template>
-        </p>
-        <p v-if="item.summary" class="summary">{{ item.summary }}</p>
+      <li
+        v-for="item in data.items"
+        :key="`${item.source_id}-${item.url}`"
+        class="item"
+        :class="{ 'has-image': showImage(item) }"
+      >
+        <a
+          v-if="showImage(item)"
+          :href="item.url"
+          rel="noopener"
+          class="thumb"
+          tabindex="-1"
+          aria-hidden="true"
+          data-gesture-skip
+        >
+          <img
+            :src="item.image ?? undefined"
+            alt=""
+            width="160"
+            height="90"
+            loading="lazy"
+            decoding="async"
+            referrerpolicy="no-referrer"
+            @error="onImageError(item)"
+          />
+        </a>
+
+        <div class="body">
+          <h2>
+            <a :href="item.url" rel="noopener">{{ titleOf(item) }}</a>
+          </h2>
+          <p class="meta">
+            <a :href="item.source_url" rel="noopener">{{ item.source }}</a>
+            <template v-if="item.published_at">
+              ·
+              <time :datetime="item.published_at">{{ formatDate(item.published_at) }}</time>
+            </template>
+          </p>
+          <p v-if="item.summary" class="summary">{{ item.summary }}</p>
+        </div>
       </li>
     </ol>
 
@@ -260,6 +299,31 @@ h1 {
   border-bottom: 1px solid var(--c-border);
 }
 
+.item.has-image {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: var(--space);
+  align-items: start;
+}
+
+.thumb {
+  display: block;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+
+.body {
+  min-width: 0;
+}
+
 .item h2 {
   margin: 0;
   font-size: 1.1rem;
@@ -312,5 +376,11 @@ h1 {
 
 .feed-link {
   color: var(--c-muted);
+}
+
+@media (max-width: 480px) {
+  .item.has-image {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
