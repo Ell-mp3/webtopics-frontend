@@ -69,7 +69,6 @@ export interface PostRef {
   url: string
 }
 
-/** GET /v1/webmentions/sent */
 export interface SentWebmention {
   id: number
   target: string
@@ -80,13 +79,11 @@ export interface SentWebmention {
   post?: PostRef
 }
 
-/** GET /v1/posts/{slug} */
 export interface PostDetail extends Post {
   content_html: string
   webmentions: WebmentionGroups
 }
 
-/** GET /v1/reader */
 export interface FeedSource {
   id: number
   title: string
@@ -123,4 +120,16 @@ export interface Paginated<T> {
     per_page: number
     total: number
   }
+}
+
+export interface SparqlQuery {
+  name: string
+  title: string
+  query: string
+}
+
+export interface SparqlResult extends SparqlQuery {
+  vars: string[]
+  rows: Record<string, string | undefined>[]
+  count: number
 }
