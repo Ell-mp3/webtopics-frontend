@@ -107,8 +107,8 @@ function shorten(uri: string): string {
 <template>
   <h1>SPARQL</h1>
   <p class="intro">
-    Mijn blogdata als linked data (RDF), bevraagd met SPARQL op een eigen Fuseki-triplestore.
-    Kies een query om ze live uit te voeren.
+    Mijn blogdata als linked data (RDF), bevraagd met SPARQL op een eigen Fuseki-triplestore. Kies
+    een query om ze live uit te voeren.
   </p>
 
   <p v-if="listError" class="status" role="alert">{{ listError }}</p>
@@ -150,24 +150,24 @@ function shorten(uri: string): string {
     <div v-if="result.count > 0" class="table-wrap">
       <table>
         <thead>
-        <tr>
-          <th scope="col" class="num">#</th>
-          <th v-for="v in result.vars" :key="v" scope="col">?{{ v }}</th>
-        </tr>
+          <tr>
+            <th scope="col" class="num">#</th>
+            <th v-for="v in result.vars" :key="v" scope="col">?{{ v }}</th>
+          </tr>
         </thead>
         <tbody>
-        <tr v-for="(row, i) in result.rows" :key="i">
-          <td class="num">{{ i + 1 }}</td>
-          <td v-for="v in result.vars" :key="v">
-            <template v-if="row[v] === undefined">
-              <span class="unbound" title="Geen waarde (OPTIONAL)">—</span>
-            </template>
-            <a v-else-if="isUri(row[v])" :href="row[v]" :title="row[v]" rel="noopener">
-              {{ shorten(row[v]) }}
-            </a>
-            <template v-else>{{ row[v] }}</template>
-          </td>
-        </tr>
+          <tr v-for="(row, i) in result.rows" :key="i">
+            <td class="num">{{ i + 1 }}</td>
+            <td v-for="v in result.vars" :key="v">
+              <template v-if="row[v] === undefined">
+                <span class="unbound" title="Geen waarde (OPTIONAL)">—</span>
+              </template>
+              <a v-else-if="isUri(row[v])" :href="row[v]" :title="row[v]" rel="noopener">
+                {{ shorten(row[v]) }}
+              </a>
+              <template v-else>{{ row[v] }}</template>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>

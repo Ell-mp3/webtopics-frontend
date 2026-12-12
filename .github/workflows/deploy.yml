@@ -35,10 +35,13 @@ jobs:
       - name: Dependencies installeren
         run: pnpm install --frozen-lockfile
         env:
-          CYPRESS_INSTALL_BINARY: '0' # Cypress binary not needed in CI
+          CYPRESS_INSTALL_BINARY: '0'
 
       - name: Linten
         run: pnpm lint-check
+
+      - name: Opmaak controleren
+        run: pnpm format-check
 
       - name: Types controleren
         run: pnpm type-check

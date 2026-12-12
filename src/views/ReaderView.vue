@@ -61,7 +61,8 @@ function titleOf(item: ReaderItem): string {
       <p>Deze feeds konden nu niet gelezen worden:</p>
       <ul>
         <li v-for="e in data.errors" :key="e.url">
-          {{ e.source }} (<a :href="e.url" rel="noopener">{{ e.url }}</a>)
+          {{ e.source }} (<a :href="e.url" rel="noopener">{{ e.url }}</a
+          >)
         </li>
       </ul>
     </div>

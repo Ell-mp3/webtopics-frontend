@@ -132,10 +132,10 @@ const markerLayer = new VectorLayer({
       text:
         count > 1
           ? new Text({
-            text: String(count),
-            font: '600 11px system-ui, sans-serif',
-            fill: new Fill({ color: cssVar('--c-bg') }),
-          })
+              text: String(count),
+              font: '600 11px system-ui, sans-serif',
+              fill: new Fill({ color: cssVar('--c-bg') }),
+            })
           : undefined,
     })
   },
@@ -195,7 +195,9 @@ async function loadSparql() {
       const lat = Number(row.lat)
       const lng = Number(row.long)
       if (!row.place || !row.name || !Number.isFinite(lat) || !Number.isFinite(lng)) return []
-      return [{ uri: row.place, name: row.name, lonLat: [lng, lat], wikidata: row.wikidata ?? null }]
+      return [
+        { uri: row.place, name: row.name, lonLat: [lng, lat], wikidata: row.wikidata ?? null },
+      ]
     })
     sparqlSource.clear()
     sparqlSource.addFeatures(
@@ -292,7 +294,9 @@ load()
 <template>
   <section>
     <h1>Kaart</h1>
-    <p class="intro">Alle posts met een locatie. Klik op een punt om de posts van die plek te zien.</p>
+    <p class="intro">
+      Alle posts met een locatie. Klik op een punt om de posts van die plek te zien.
+    </p>
 
     <div
       v-if="filterCategories.length"
@@ -326,7 +330,9 @@ load()
       </span>
       <span v-else-if="showSparql" class="status">
         {{ sparqlPlaces.length }} plaatsen ·
-        <RouterLink :to="{ name: 'sparql', query: { query: SPARQL_QUERY } }">bekijk de query</RouterLink>
+        <RouterLink :to="{ name: 'sparql', query: { query: SPARQL_QUERY } }"
+          >bekijk de query</RouterLink
+        >
       </span>
     </div>
 
@@ -336,8 +342,8 @@ load()
       <button type="button" @click="load">Opnieuw proberen</button>
     </div>
     <p v-else class="status">
-      {{ groups.size }} {{ groups.size === 1 ? 'plaats' : 'plaatsen' }} ·
-      {{ visiblePosts.length }} {{ visiblePosts.length === 1 ? 'post' : 'posts' }}
+      {{ groups.size }} {{ groups.size === 1 ? 'plaats' : 'plaatsen' }} · {{ visiblePosts.length }}
+      {{ visiblePosts.length === 1 ? 'post' : 'posts' }}
     </p>
 
     <div ref="mapEl" class="map" />

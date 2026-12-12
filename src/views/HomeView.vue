@@ -32,9 +32,7 @@ async function loadPosts() {
     meta.value = res.meta
   } catch (e) {
     error.value =
-      e instanceof ApiError
-        ? `Posts laden mislukt (HTTP ${e.status}).`
-        : 'Backend niet bereikbaar.'
+      e instanceof ApiError ? `Posts laden mislukt (HTTP ${e.status}).` : 'Backend niet bereikbaar.'
   } finally {
     loading.value = false
   }

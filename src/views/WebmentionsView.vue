@@ -130,31 +130,31 @@ function host(url: string): string {
       </p>
       <table>
         <thead>
-        <tr>
-          <th scope="col">Datum</th>
-          <th scope="col">Type</th>
-          <th scope="col">Bron</th>
-          <th scope="col">Over post</th>
-        </tr>
+          <tr>
+            <th scope="col">Datum</th>
+            <th scope="col">Type</th>
+            <th scope="col">Bron</th>
+            <th scope="col">Over post</th>
+          </tr>
         </thead>
         <tbody>
-        <tr v-for="w in received" :key="w.id">
-          <td class="nowrap">
-            <time :datetime="w.received_at">{{ dateTime(w.received_at) }}</time>
-          </td>
-          <td>
-            <span class="badge">{{ typeLabels[w.type] ?? w.type }}</span>
-          </td>
-          <td class="url">
-            <a :href="w.source" rel="nofollow ugc noopener">{{ w.source }}</a>
-            <span v-if="w.author.name" class="sub">door {{ w.author.name }}</span>
-          </td>
-          <td>
-            <RouterLink v-if="w.post" :to="{ name: 'post', params: { slug: w.post.slug } }">
-              {{ w.post.title }}
-            </RouterLink>
-          </td>
-        </tr>
+          <tr v-for="w in received" :key="w.id">
+            <td class="nowrap">
+              <time :datetime="w.received_at">{{ dateTime(w.received_at) }}</time>
+            </td>
+            <td>
+              <span class="badge">{{ typeLabels[w.type] ?? w.type }}</span>
+            </td>
+            <td class="url">
+              <a :href="w.source" rel="nofollow ugc noopener">{{ w.source }}</a>
+              <span v-if="w.author.name" class="sub">door {{ w.author.name }}</span>
+            </td>
+            <td>
+              <RouterLink v-if="w.post" :to="{ name: 'post', params: { slug: w.post.slug } }">
+                {{ w.post.title }}
+              </RouterLink>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -177,32 +177,32 @@ function host(url: string): string {
     <div v-else class="table-wrap">
       <table>
         <thead>
-        <tr>
-          <th scope="col">Datum</th>
-          <th scope="col">Naar</th>
-          <th scope="col">Vanuit post</th>
-          <th scope="col">Status</th>
-        </tr>
+          <tr>
+            <th scope="col">Datum</th>
+            <th scope="col">Naar</th>
+            <th scope="col">Vanuit post</th>
+            <th scope="col">Status</th>
+          </tr>
         </thead>
         <tbody>
-        <tr v-for="s in sent" :key="s.id">
-          <td class="nowrap">
-            <time v-if="s.sent_at" :datetime="s.sent_at">{{ dateTime(s.sent_at) }}</time>
-            <template v-else>—</template>
-          </td>
-          <td class="url">
-            <a :href="s.target" rel="noopener">{{ s.target }}</a>
-            <span v-if="s.endpoint" class="sub">endpoint: {{ host(s.endpoint) }}</span>
-          </td>
-          <td>
-            <RouterLink v-if="s.post" :to="{ name: 'post', params: { slug: s.post.slug } }">
-              {{ s.post.title }}
-            </RouterLink>
-          </td>
-          <td>
-            <span class="badge" :class="{ ok: s.status === 'sent' }">{{ statusLabel(s) }}</span>
-          </td>
-        </tr>
+          <tr v-for="s in sent" :key="s.id">
+            <td class="nowrap">
+              <time v-if="s.sent_at" :datetime="s.sent_at">{{ dateTime(s.sent_at) }}</time>
+              <template v-else>—</template>
+            </td>
+            <td class="url">
+              <a :href="s.target" rel="noopener">{{ s.target }}</a>
+              <span v-if="s.endpoint" class="sub">endpoint: {{ host(s.endpoint) }}</span>
+            </td>
+            <td>
+              <RouterLink v-if="s.post" :to="{ name: 'post', params: { slug: s.post.slug } }">
+                {{ s.post.title }}
+              </RouterLink>
+            </td>
+            <td>
+              <span class="badge" :class="{ ok: s.status === 'sent' }">{{ statusLabel(s) }}</span>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
