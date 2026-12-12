@@ -35,7 +35,11 @@ export function moveFocus(
 
   const next = elements[nextIndex]!
   next.focus()
-  next.scrollIntoView({ block: 'nearest' })
+
+  if (typeof next.scrollIntoView === 'function') {
+    next.scrollIntoView({ block: 'nearest' })
+  }
+
   return next
 }
 
