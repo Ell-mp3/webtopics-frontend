@@ -15,8 +15,9 @@ import { isEmpty } from 'ol/extent'
 import 'ol/ol.css'
 import { api } from '@/api'
 import type { PlacesGeoJson } from '@/types'
+import ProjectionStage from '@/components/ProjectionStage.vue'
 
-const POLL_MS = 5_000
+const POLL_MS = 5_000 // doel 4: new post visible within 10 s
 const HIGHLIGHT_MS = 30_000
 const BANNER_MS = 10_000
 
@@ -65,6 +66,7 @@ async function poll() {
   try {
     const geo = await api<PlacesGeoJson>('/places.geojson')
 
+    // detect posts that weren't there on the previous poll
     if (knownIds) {
       for (const f of geo.features) {
         if (knownIds.has(f.id)) continue
@@ -77,6 +79,7 @@ async function poll() {
     }
     knownIds = new Set(geo.features.map((f) => f.id))
 
+    // one marker per location
     const groups = new Map<string, Group>()
     for (const f of geo.features) {
       const key = f.geometry.coordinates.join(',')
@@ -120,7 +123,7 @@ async function poll() {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (e.key !== 'f') return
+  if (e.key.toLowerCase() !== 'f') return
   if (document.fullscreenElement) document.exitFullscreen()
   else document.documentElement.requestFullscreen()
 }
@@ -129,7 +132,7 @@ onMounted(() => {
   map = new OlMap({
     target: mapEl.value!,
     layers: [new TileLayer({ source: new OSM() }), new VectorLayer({ source, style: markerStyle })],
-    controls: defaultControls({ zoom: false, rotate: false }),
+    controls: defaultControls({ zoom: false, rotate: false }), // keeps the OSM attribution
     view: new View({ center: fromLonLat([4.35, 51.0]), zoom: 8 }),
   })
   window.addEventListener('keydown', onKey)
@@ -147,7 +150,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="projection">
+  <ProjectionStage>
     <div ref="mapEl" class="map" />
 
     <Transition name="fade">
@@ -164,16 +167,10 @@ onBeforeUnmount(() => {
         bijgewerkt {{ lastUpdated.toLocaleTimeString('nl-BE') }}
       </template>
     </p>
-  </div>
+  </ProjectionStage>
 </template>
 
 <style scoped>
-.projection {
-  position: fixed;
-  inset: 0;
-  background: #000;
-}
-
 .map {
   position: absolute;
   inset: 0;
@@ -188,7 +185,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
-  max-width: 80vw;
+  max-width: 80%;
   padding: 1rem 2rem;
   background: #111;
   color: #fff;
