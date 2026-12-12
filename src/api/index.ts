@@ -1,5 +1,4 @@
-export const API_BASE = `${import.meta.env.BASE_URL}api`
-
+export const API_BASE = import.meta.env.VITE_API_BASE ?? '/backend/webtopics'
 export class ApiError extends Error {
   status: number
 
@@ -10,7 +9,7 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}/v1${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     headers: { Accept: 'application/json' },
   })
   const body = await res.json().catch(() => null)
