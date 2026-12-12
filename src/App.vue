@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { API_BASE } from '@/api'
 import ProjectionStage from '@/components/ProjectionStage.vue'
 import GestureControl from '@/components/GestureControl.vue'
@@ -8,6 +8,7 @@ import GestureControl from '@/components/GestureControl.vue'
 const BEAMER_KEY = 'webtopics-beamer'
 
 const route = useRoute()
+const router = useRouter()
 const bare = computed(() => Boolean(route.meta.bare))
 
 function loadBeamer(): boolean {
@@ -30,7 +31,13 @@ watch(beamer, (on) => {
 function onKey(e: KeyboardEvent) {
   const target = e.target as HTMLElement | null
   if (target?.closest('input, textarea, select')) return
-  if (e.key.toLowerCase() === 'b' && !bare.value) beamer.value = !beamer.value
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+
+  const key = e.key.toLowerCase()
+
+  if (key === 'b' && !bare.value) beamer.value = !beamer.value
+
+  if (key === 'h' && bare.value) router.push({ name: 'home' })
 }
 
 onMounted(() => window.addEventListener('keydown', onKey))
@@ -38,7 +45,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <RouterView v-if="bare" />
+  <template v-if="bare">
+    <RouterLink
+      :to="{ name: 'home' }"
+      class="bare-back"
+      data-gesture-skip
+      title="Terug naar de site (H)"
+    >
+      ← Terug
+    </RouterLink>
+    <RouterView />
+  </template>
 
   <ProjectionStage v-else :active="beamer">
     <header class="site-header">
@@ -49,6 +66,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <RouterLink :to="{ name: 'webmentions' }">Webmentions</RouterLink>
         <RouterLink :to="{ name: 'sparql' }">SPARQL</RouterLink>
         <RouterLink :to="{ name: 'map' }">Kaart</RouterLink>
+        <RouterLink :to="{ name: 'projection' }">Projectie</RouterLink>
         <a :href="`${API_BASE}/feed.xml`">RSS</a>
       </nav>
     </header>
@@ -83,6 +101,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 nav {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space);
+}
+
+.bare-back {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  color: #fff;
+  background: #000;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.bare-back:hover,
+.bare-back:focus-visible {
+  opacity: 1;
 }
 </style>

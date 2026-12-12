@@ -1,36 +1,88 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api'
-import type { ReaderResponse, ReaderItem } from '@/types'
 import { formatDate } from '@/utils/date'
+
+interface ReaderSource {
+  id: number
+  title: string
+  url: string
+  site_url: string | null
+  count: number
+}
+
+interface ReaderItem {
+  title: string
+  url: string
+  published_at: string | null
+  summary: string
+  source: string
+  source_id: number
+  source_url: string
+}
+
+interface ReaderResponse {
+  sources: ReaderSource[]
+  items: ReaderItem[]
+  errors: { source: string; url: string }[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+    total_all: number
+  }
+}
+
+const route = useRoute()
+const router = useRouter()
 
 const data = ref<ReaderResponse | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
-const selected = ref<string | null>(null)
+
+function queryNumber(value: unknown): number | null {
+  const n = Number(Array.isArray(value) ? value[0] : value)
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
+const selected = computed(() => queryNumber(route.query.bron))
+const page = computed(() => queryNumber(route.query.pagina) ?? 1)
+
+let requestId = 0
 
 async function load() {
+  if (route.name !== 'reader') return
+
+  const id = ++requestId
   loading.value = true
   error.value = null
 
+  const params = new URLSearchParams()
+  if (selected.value) params.set('source', String(selected.value))
+  if (page.value > 1) params.set('page', String(page.value))
+  const qs = params.toString()
+
   try {
-    data.value = await api<ReaderResponse>('/reader')
+    const result = await api<ReaderResponse>(qs ? `/reader?${qs}` : '/reader')
+    if (id === requestId) data.value = result
   } catch {
-    error.value = 'De feeds konden niet geladen worden. Probeer het later opnieuw.'
+    if (id === requestId) error.value = 'De feeds konden niet geladen worden. Probeer het later opnieuw.'
   } finally {
-    loading.value = false
+    if (id === requestId) loading.value = false
   }
 }
 
-onMounted(load)
+watch([selected, page], load, { immediate: true })
 
-const items = computed(() => {
-  const all = data.value?.items ?? []
-  return selected.value ? all.filter((i) => i.source === selected.value) : all
-})
-
-function countFor(source: string): number {
-  return data.value?.items.filter((i) => i.source === source).length ?? 0
+function go(source: number | null, newPage = 1) {
+  router.push({
+    query: {
+      ...(source ? { bron: String(source) } : {}),
+      ...(newPage > 1 ? { pagina: String(newPage) } : {}),
+    },
+  })
 }
 
 function titleOf(item: ReaderItem): string {
@@ -49,7 +101,7 @@ function titleOf(item: ReaderItem): string {
     De nieuwste berichten van blogs die ik volg, opgehaald via hun RSS- of Atom-feed.
   </p>
 
-  <p v-if="loading" class="status">Feeds ophalen…</p>
+  <p v-if="loading && !data" class="status">Feeds ophalen…</p>
 
   <div v-else-if="error" class="status" role="alert">
     <p>{{ error }}</p>
@@ -62,30 +114,30 @@ function titleOf(item: ReaderItem): string {
       <ul>
         <li v-for="e in data.errors" :key="e.url">
           {{ e.source }} (<a :href="e.url" rel="noopener">{{ e.url }}</a
-          >)
+        >)
         </li>
       </ul>
     </div>
 
     <div v-if="data.sources.length > 1" class="filters" role="group" aria-label="Filter op bron">
-      <button type="button" :aria-pressed="selected === null" @click="selected = null">
-        Alles ({{ data.items.length }})
+      <button type="button" :aria-pressed="selected === null" @click="go(null)">
+        Alles ({{ data.meta.total_all }})
       </button>
       <button
         v-for="s in data.sources"
         :key="s.id"
         type="button"
-        :aria-pressed="selected === s.title"
-        @click="selected = s.title"
+        :aria-pressed="selected === s.id"
+        @click="go(s.id)"
       >
-        {{ s.title }} ({{ countFor(s.title) }})
+        {{ s.title }} ({{ s.count }})
       </button>
     </div>
 
-    <p v-if="items.length === 0" class="status">Geen berichten gevonden.</p>
+    <p v-if="data.items.length === 0" class="status">Geen berichten gevonden.</p>
 
-    <ol v-else class="items">
-      <li v-for="(item, i) in items" :key="`${i}-${item.url}`" class="item">
+    <ol v-else class="items" :class="{ busy: loading }" :aria-busy="loading">
+      <li v-for="item in data.items" :key="`${item.source_id}-${item.url}`" class="item">
         <h2>
           <a :href="item.url" rel="noopener">{{ titleOf(item) }}</a>
         </h2>
@@ -99,6 +151,24 @@ function titleOf(item: ReaderItem): string {
         <p v-if="item.summary" class="summary">{{ item.summary }}</p>
       </li>
     </ol>
+
+    <nav v-if="data.meta.last_page > 1" class="pagination" aria-label="Paginering">
+      <button
+        type="button"
+        :disabled="data.meta.current_page <= 1 || loading"
+        @click="go(selected, data.meta.current_page - 1)"
+      >
+        ← Nieuwer
+      </button>
+      <span>Pagina {{ data.meta.current_page }} van {{ data.meta.last_page }}</span>
+      <button
+        type="button"
+        :disabled="data.meta.current_page >= data.meta.last_page || loading"
+        @click="go(selected, data.meta.current_page + 1)"
+      >
+        Ouder →
+      </button>
+    </nav>
 
     <section v-if="data.sources.length" class="sources">
       <h2>Gevolgde feeds</h2>
@@ -151,7 +221,8 @@ h1 {
   margin: var(--space) 0;
 }
 
-.filters button {
+.filters button,
+.pagination button {
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
@@ -168,10 +239,20 @@ h1 {
   border-color: var(--c-text);
 }
 
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .items {
   margin: 0;
   padding: 0;
   list-style: none;
+  transition: opacity 0.15s;
+}
+
+.items.busy {
+  opacity: 0.5;
 }
 
 .item {
@@ -204,6 +285,16 @@ h1 {
 
 .summary {
   margin: 0;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space);
+  margin: var(--space) 0;
+  font-size: 0.9rem;
+  color: var(--c-muted);
 }
 
 .sources {
