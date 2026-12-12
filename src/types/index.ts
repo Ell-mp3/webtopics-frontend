@@ -154,3 +154,20 @@ export interface PlacesGeoJson {
     properties: PlacePostProperties
   }[]
 }
+export interface PostImage {
+  url: string
+  alt: string
+}
+
+export interface Post {
+  id: number
+  slug: string
+  title: string
+  summary: string | null
+  content_html?: string
+  published_at: string | null
+  url: string
+  image: PostImage | null
+  category?: CategoryRef
+  place?: Place | null
+}

@@ -53,6 +53,32 @@ function queryNumber(value: unknown): number | null {
 const selected = computed(() => queryNumber(route.query.bron))
 const page = computed(() => queryNumber(route.query.pagina) ?? 1)
 
+const selectedSource = computed(
+  () => data.value?.sources.find((s) => s.id === selected.value) ?? null,
+)
+
+const moreLink = computed(() => {
+  const source = selectedSource.value
+  const meta = data.value?.meta
+  if (!source || !meta || meta.current_page !== meta.last_page) return null
+
+  const href = source.site_url ?? source.url
+  return {
+    href,
+    text: isYoutube(href)
+      ? 'Meer bekijken? Open de volledige playlist op YouTube →'
+      : `Meer lezen op ${source.title} →`,
+  }
+})
+
+function isYoutube(url: string): boolean {
+  try {
+    return /(^|\.)(youtube\.com|youtu\.be)$/.test(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
 let requestId = 0
 
 async function load() {
@@ -190,6 +216,10 @@ function titleOf(item: ReaderItem): string {
         </div>
       </li>
     </ol>
+
+    <p v-if="moreLink" class="more">
+      <a :href="moreLink.href" rel="noopener">{{ moreLink.text }}</a>
+    </p>
 
     <nav v-if="data.meta.last_page > 1" class="pagination" aria-label="Paginering">
       <button
@@ -349,6 +379,18 @@ h1 {
 
 .summary {
   margin: 0;
+}
+
+.more {
+  margin: var(--space) 0;
+  padding: var(--space);
+  border: 1px dashed var(--c-border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.more a {
+  font-weight: 600;
 }
 
 .pagination {

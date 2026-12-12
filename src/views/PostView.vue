@@ -11,6 +11,7 @@ const route = useRoute()
 const post = ref<PostDetail | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
+const heroFailed = ref(false)
 
 const originalTitle = document.title
 let requestId = 0
@@ -20,6 +21,7 @@ async function load(slug: string) {
   loading.value = true
   error.value = null
   post.value = null
+  heroFailed.value = false
 
   try {
     const res = await api<{ data: PostDetail }>(`/posts/${encodeURIComponent(slug)}`)
@@ -63,6 +65,17 @@ onBeforeUnmount(() => {
   <article v-else-if="post">
     <header>
       <RouterLink :to="{ name: 'home' }" class="back">← Alle posts</RouterLink>
+
+      <figure v-if="post.image && !heroFailed" class="hero">
+        <img
+          :src="post.image.url"
+          :alt="post.image.alt"
+          width="1600"
+          height="686"
+          decoding="async"
+          @error="heroFailed = true"
+        />
+      </figure>
 
       <h1>{{ post.title }}</h1>
 
@@ -115,6 +128,20 @@ onBeforeUnmount(() => {
   text-decoration: underline;
 }
 
+.hero {
+  margin: 0 0 var(--space);
+}
+
+.hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 21 / 9;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+
 h1 {
   margin: 0;
   line-height: 1.2;
@@ -141,8 +168,11 @@ h1 {
 }
 
 .content :deep(img) {
+  display: block;
   max-width: 100%;
   height: auto;
+  margin: var(--space) auto;
+  border-radius: var(--radius);
 }
 
 .content :deep(pre) {
