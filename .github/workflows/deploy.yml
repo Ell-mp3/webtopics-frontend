@@ -1,12 +1,11 @@
-# Elke push: bouwen (type-check + vite build). Push naar "staging": online op /web-topics/
-name: Deploy web-topics frontend
+name: Deploy webtopics frontend
 
 on:
   push:
   workflow_dispatch:
 
 concurrency:
-  group: web-topics-frontend-${{ github.ref }}
+  group: webtopics-frontend-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -14,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      DEPLOY_PATH: /var/www/emma.the-hivemind.be/web-topics
+      DEPLOY_PATH: /var/www/emma.the-hivemind.be/webtopics
       SERVER_IP: ${{ secrets.SERVER_IP }}
       SSH_USER: ${{ secrets.SSH_USER }}
 
@@ -23,12 +22,12 @@ jobs:
         uses: actions/checkout@v5
 
       - name: pnpm installeren
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 10
 
       - name: Node installeren
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: pnpm
