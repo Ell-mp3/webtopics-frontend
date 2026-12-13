@@ -28,7 +28,29 @@ watch(beamer, (on) => {
   } catch {}
 })
 
+const menuOpen = ref(false)
+const menuButton = ref<HTMLButtonElement | null>(null)
+
+function toggleMenu() {
+  menuOpen.value = !menuOpen.value
+}
+
+function closeMenu() {
+  menuOpen.value = false
+}
+
+watch(
+  () => route.fullPath,
+  () => closeMenu(),
+)
+
 function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && menuOpen.value) {
+    closeMenu()
+    menuButton.value?.focus()
+    return
+  }
+
   const target = e.target as HTMLElement | null
   if (target?.closest('input, textarea, select')) return
   if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -37,7 +59,6 @@ function onKey(e: KeyboardEvent) {
 
   if (key === 'b' && !bare.value) beamer.value = !beamer.value
 
-  // Bare pages (projection) have no menu: H goes back to the homepage
   if (key === 'h' && bare.value) router.push({ name: 'home' })
 }
 
@@ -70,14 +91,32 @@ onBeforeUnmount(() => {
   <ProjectionStage v-else :active="beamer">
     <header class="site-header">
       <RouterLink to="/" class="site-title">Web Topics</RouterLink>
-      <nav>
+
+      <button
+        ref="menuButton"
+        type="button"
+        class="menu-toggle"
+        :class="{ open: menuOpen }"
+        :aria-expanded="menuOpen"
+        aria-controls="site-nav"
+        @click="toggleMenu"
+      >
+        <span class="menu-icon" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+        <span class="sr-only">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
+      </button>
+
+      <nav id="site-nav" :class="{ open: menuOpen }" aria-label="Main menu">
         <RouterLink to="/">Posts</RouterLink>
         <RouterLink :to="{ name: 'reader' }">Reader</RouterLink>
-        <RouterLink :to="{ name: 'webmentions' }">Webmentions</RouterLink>
+        <RouterLink :to="{ name: 'webmentions' }">Following</RouterLink>
         <RouterLink :to="{ name: 'sparql' }">Queries</RouterLink>
-        <RouterLink :to="{ name: 'map' }">Places I've visited</RouterLink>
-        <RouterLink :to="{ name: 'projection' }">Projection</RouterLink>
-        <a :href="`${API_BASE}/feed.xml`">RSS</a>
+        <RouterLink :to="{ name: 'map' }">Places I've been</RouterLink>
+        <!--        <RouterLink :to="{ name: 'projection' }">Projection</RouterLink>-->
+        <a :href="`${API_BASE}/feed.xml`" @click="closeMenu">RSS</a>
       </nav>
     </header>
 
@@ -99,8 +138,10 @@ onBeforeUnmount(() => {
 
 .site-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 0 var(--space);
   border-bottom: 1px solid var(--c-border);
 }
 
@@ -113,6 +154,103 @@ nav {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space);
+}
+
+.menu-toggle {
+  display: none;
+  padding: 0.5rem;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.menu-icon {
+  position: relative;
+  display: block;
+  width: 1.25rem;
+  height: 0.875rem;
+}
+
+.menu-icon span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    top 0.2s;
+}
+
+.menu-icon span:nth-child(1) {
+  top: 0;
+}
+
+.menu-icon span:nth-child(2) {
+  top: calc(50% - 1px);
+}
+
+.menu-icon span:nth-child(3) {
+  top: calc(100% - 2px);
+}
+
+.menu-toggle.open .menu-icon span:nth-child(1) {
+  top: calc(50% - 1px);
+  transform: rotate(45deg);
+}
+
+.menu-toggle.open .menu-icon span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle.open .menu-icon span:nth-child(3) {
+  top: calc(50% - 1px);
+  transform: rotate(-45deg);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 600px) {
+  .menu-toggle {
+    display: inline-flex;
+  }
+
+  nav {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 0;
+    margin-top: var(--space);
+  }
+
+  nav.open {
+    display: flex;
+  }
+
+  nav a {
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--c-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-icon span {
+    transition: none;
+  }
 }
 
 .bare-back {

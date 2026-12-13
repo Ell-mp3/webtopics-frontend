@@ -7,7 +7,7 @@
   --font: 'Outfit Variable', system-ui, sans-serif;
   --space: 1rem;
   --radius: 4px;
-  --max-width: 46rem;
+  --max-width: 75rem;
 }
 
 @media (prefers-color-scheme: dark) {
