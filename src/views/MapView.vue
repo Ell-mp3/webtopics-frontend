@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import OlMap from 'ol/Map'
 import View from 'ol/View'
@@ -132,10 +132,10 @@ const markerLayer = new VectorLayer({
       text:
         count > 1
           ? new Text({
-              text: String(count),
-              font: '600 11px system-ui, sans-serif',
-              fill: new Fill({ color: cssVar('--c-bg') }),
-            })
+            text: String(count),
+            font: '600 11px system-ui, sans-serif',
+            fill: new Fill({ color: cssVar('--c-bg') }),
+          })
           : undefined,
     })
   },
@@ -221,16 +221,17 @@ watch(showSparql, (on) => {
   if (!on && activeSparql.value) closePopup()
 })
 
-// ---- popup ----
-function openPopup(group: PlaceGroup) {
+async function openPopup(group: PlaceGroup) {
   activeSparql.value = null
   activeGroup.value = group
+  await nextTick()
   overlay?.setPosition(fromLonLat(group.lonLat))
 }
 
-function openSparqlPopup(place: SparqlPlace) {
+async function openSparqlPopup(place: SparqlPlace) {
   activeGroup.value = null
   activeSparql.value = place
+  await nextTick()
   overlay?.setPosition(fromLonLat(place.lonLat))
 }
 
@@ -263,7 +264,9 @@ onMounted(() => {
 
     if (hit.layer === sparqlLayer) {
       const place = sparqlPlaces.value.find((p) => p.uri === hit.feature.get('uri'))
-      return place ? openSparqlPopup(place) : closePopup()
+      if (place) openSparqlPopup(place)
+      else closePopup()
+      return
     }
 
     const group = groups.value.get(hit.feature.get('key'))
@@ -331,7 +334,7 @@ load()
       <span v-else-if="showSparql" class="status">
         {{ sparqlPlaces.length }} plaatsen ·
         <RouterLink :to="{ name: 'sparql', query: { query: SPARQL_QUERY } }"
-          >bekijk de query</RouterLink
+        >bekijk de query</RouterLink
         >
       </span>
     </div>
