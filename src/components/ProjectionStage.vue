@@ -189,8 +189,8 @@ onBeforeUnmount(() => {
         Corners: drag 1–4 to the corners of the surface · R = reset · Esc = done
       </template>
       <template v-else>
-        Mask: click to add points, drag to move them · Backspace = remove last point · R = clear
-        · Esc = done
+        Mask: click to add points, drag to move them · Backspace = remove last point · R = clear ·
+        Esc = done
       </template>
     </p>
   </div>
