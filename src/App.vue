@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { API_BASE } from '@/api'
 import ProjectionStage from '@/components/ProjectionStage.vue'
 import GestureControl from '@/components/GestureControl.vue'
+import { openExternalLinksInNewTab } from '@/utils/externalLinks'
 
 const BEAMER_KEY = 'webtopics-beamer'
 
@@ -24,7 +25,8 @@ const beamer = ref(loadBeamer())
 watch(beamer, (on) => {
   try {
     localStorage.setItem(BEAMER_KEY, on ? '1' : '0')
-  } catch {}
+  } catch {
+  }
 })
 
 function onKey(e: KeyboardEvent) {
@@ -36,11 +38,21 @@ function onKey(e: KeyboardEvent) {
 
   if (key === 'b' && !bare.value) beamer.value = !beamer.value
 
+  // Bare pages (projection) have no menu: H goes back to the homepage
   if (key === 'h' && bare.value) router.push({ name: 'home' })
 }
 
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+let stopExternalLinks: (() => void) | null = null
+
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  stopExternalLinks = openExternalLinksInNewTab()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  stopExternalLinks?.()
+})
 </script>
 
 <template>
