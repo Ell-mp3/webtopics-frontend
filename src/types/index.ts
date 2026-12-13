@@ -16,6 +16,11 @@ export interface Place {
   wikidata_id: string | null
 }
 
+export interface PostImage {
+  url: string
+  alt: string
+}
+
 export interface Post {
   id: number
   slug: string
@@ -24,6 +29,7 @@ export interface Post {
   content_html?: string
   published_at: string | null
   url: string
+  image: PostImage | null
   category?: CategoryRef
   place?: Place | null
 }
@@ -84,6 +90,8 @@ export interface PostDetail extends Post {
   webmentions: WebmentionGroups
 }
 
+// Old reader types: ReaderView.vue now has its own (source_id, image, meta, counts).
+// To be replaced once those are moved here.
 export interface FeedSource {
   id: number
   title: string
@@ -153,21 +161,4 @@ export interface PlacesGeoJson {
     geometry: { type: 'Point'; coordinates: [number, number] }
     properties: PlacePostProperties
   }[]
-}
-export interface PostImage {
-  url: string
-  alt: string
-}
-
-export interface Post {
-  id: number
-  slug: string
-  title: string
-  summary: string | null
-  content_html?: string
-  published_at: string | null
-  url: string
-  image: PostImage | null
-  category?: CategoryRef
-  place?: Place | null
 }

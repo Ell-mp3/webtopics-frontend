@@ -105,8 +105,8 @@ onBeforeUnmount(() => {
 
       <nav id="site-nav" :class="{ open: menuOpen }" aria-label="Main menu">
         <RouterLink to="/">Posts</RouterLink>
-        <RouterLink :to="{ name: 'reader' }">Reader</RouterLink>
-        <RouterLink :to="{ name: 'webmentions' }">Following</RouterLink>
+        <RouterLink :to="{ name: 'reader' }">Following</RouterLink>
+        <RouterLink :to="{ name: 'webmentions' }">Mentions</RouterLink>
         <RouterLink :to="{ name: 'sparql' }">Queries</RouterLink>
         <RouterLink :to="{ name: 'map' }">Places I've been</RouterLink>
         <!--        <RouterLink :to="{ name: 'projection' }">Projection</RouterLink>-->

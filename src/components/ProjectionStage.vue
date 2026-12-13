@@ -81,6 +81,10 @@ const clipPath = computed(() =>
     : 'none',
 )
 
+// Only applied while active; inactive wrappers use display: contents (see styles).
+const stageStyle = computed(() => (props.active ? { clipPath: clipPath.value } : undefined))
+const warpStyle = computed(() => (props.active ? { transform: transform.value } : undefined))
+
 let dragging: { list: 'corners' | 'mask'; index: number } | null = null
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
@@ -117,8 +121,10 @@ const handles = computed(() => (mode.value === 'corners' ? corners.value : mask.
 
 function onKey(e: KeyboardEvent) {
   if (!props.active) return
+  // Leave browser shortcuts alone (Ctrl+R used to reset the corners, Ctrl+C toggled corner mode).
+  if (e.ctrlKey || e.metaKey || e.altKey) return
   const target = e.target as HTMLElement | null
-  if (target?.closest('input, textarea, select')) return
+  if (target?.closest('input, textarea, select') || target?.isContentEditable) return
 
   const key = e.key.toLowerCase()
   if (key === 'c') mode.value = mode.value === 'corners' ? 'off' : 'corners'
@@ -145,60 +151,65 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <slot v-if="!active" />
-
-  <template v-else>
-    <div class="stage" :style="{ clipPath }">
-      <div class="warp" :style="{ transform }">
-        <slot />
-      </div>
+  <!--
+    The wrappers are always rendered, so toggling beamer mode does not remount the page
+    (map, scroll position and component state survive). Inactive = display: contents.
+  -->
+  <div class="stage" :class="{ active }" :style="stageStyle">
+    <div class="warp" :style="warpStyle">
+      <slot />
     </div>
+  </div>
+
+  <div
+    v-if="active && mode !== 'off'"
+    class="editor"
+    :class="mode"
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="endDrag"
+    @pointercancel="endDrag"
+  >
+    <svg class="guides" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polygon v-if="handles.length >= 2" :points="pointsAttr(handles)" />
+    </svg>
 
     <div
-      v-if="mode !== 'off'"
-      class="editor"
-      :class="mode"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="endDrag"
-      @pointercancel="endDrag"
+      v-for="(p, i) in handles"
+      :key="i"
+      class="handle"
+      :style="{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }"
+      @pointerdown="startDrag(mode === 'corners' ? 'corners' : 'mask', i, $event)"
     >
-      <svg class="guides" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <polygon v-if="handles.length >= 2" :points="pointsAttr(handles)" />
-      </svg>
-
-      <div
-        v-for="(p, i) in handles"
-        :key="i"
-        class="handle"
-        :style="{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }"
-        @pointerdown="startDrag(mode === 'corners' ? 'corners' : 'mask', i, $event)"
-      >
-        {{ i + 1 }}
-      </div>
-
-      <p class="hint">
-        <template v-if="mode === 'corners'">
-          Hoeken: sleep 1–4 naar de hoeken van het vlak · R = reset · Esc = klaar
-        </template>
-        <template v-else>
-          Masker: klik om punten toe te voegen, sleep om te verplaatsen · Backspace = laatste punt
-          weg · R = wissen · Esc = klaar
-        </template>
-      </p>
+      {{ i + 1 }}
     </div>
-  </template>
+
+    <p class="hint">
+      <template v-if="mode === 'corners'">
+        Corners: drag 1–4 to the corners of the surface · R = reset · Esc = done
+      </template>
+      <template v-else>
+        Mask: click to add points, drag to move them · Backspace = remove last point · R = clear
+        · Esc = done
+      </template>
+    </p>
+  </div>
 </template>
 
 <style scoped>
-.stage {
+.stage:not(.active),
+.stage:not(.active) > .warp {
+  display: contents;
+}
+
+.stage.active {
   position: fixed;
   inset: 0;
   overflow: hidden;
   background: #000;
 }
 
-.warp {
+.stage.active > .warp {
   position: absolute;
   inset: 0;
   overflow-y: auto;
@@ -265,5 +276,7 @@ onBeforeUnmount(() => {
     14px system-ui,
     sans-serif;
   white-space: nowrap;
+  /* Clicking on the hint should not add a mask point. */
+  pointer-events: none;
 }
 </style>
