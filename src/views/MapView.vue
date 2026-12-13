@@ -132,10 +132,10 @@ const markerLayer = new VectorLayer({
       text:
         count > 1
           ? new Text({
-            text: String(count),
-            font: '600 11px system-ui, sans-serif',
-            fill: new Fill({ color: cssVar('--c-bg') }),
-          })
+              text: String(count),
+              font: '600 11px system-ui, sans-serif',
+              fill: new Fill({ color: cssVar('--c-bg') }),
+            })
           : undefined,
     })
   },
@@ -334,7 +334,7 @@ load()
       <span v-else-if="showSparql" class="status">
         {{ sparqlPlaces.length }} plaatsen ·
         <RouterLink :to="{ name: 'sparql', query: { query: SPARQL_QUERY } }"
-        >bekijk de query</RouterLink
+          >bekijk de query</RouterLink
         >
       </span>
     </div>
