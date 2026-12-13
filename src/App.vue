@@ -25,8 +25,7 @@ const beamer = ref(loadBeamer())
 watch(beamer, (on) => {
   try {
     localStorage.setItem(BEAMER_KEY, on ? '1' : '0')
-  } catch {
-  }
+  } catch {}
 })
 
 function onKey(e: KeyboardEvent) {
