@@ -28,6 +28,13 @@ watch(beamer, (on) => {
   } catch {}
 })
 
+const gesturesOn = ref(false)
+
+function toggleGestures() {
+  gesturesOn.value = !gesturesOn.value
+}
+
+// ---- hamburger menu (≤ 600px) ----
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
 
@@ -59,6 +66,10 @@ function onKey(e: KeyboardEvent) {
 
   if (key === 'b' && !bare.value) beamer.value = !beamer.value
 
+  // Works everywhere, also on bare pages without a header
+  if (key === 'g') toggleGestures()
+
+  // Bare pages (projection) have no menu: H goes back to the homepage
   if (key === 'h' && bare.value) router.push({ name: 'home' })
 }
 
@@ -92,23 +103,6 @@ onBeforeUnmount(() => {
     <header class="site-header">
       <RouterLink to="/" class="site-title">Web Topics</RouterLink>
 
-      <button
-        ref="menuButton"
-        type="button"
-        class="menu-toggle"
-        :class="{ open: menuOpen }"
-        :aria-expanded="menuOpen"
-        aria-controls="site-nav"
-        @click="toggleMenu"
-      >
-        <span class="menu-icon" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-        <span class="sr-only">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
-      </button>
-
       <nav id="site-nav" :class="{ open: menuOpen }" aria-label="Main menu">
         <RouterLink to="/">Posts</RouterLink>
         <RouterLink :to="{ name: 'reader' }">Reader</RouterLink>
@@ -118,6 +112,37 @@ onBeforeUnmount(() => {
         <!--        <RouterLink :to="{ name: 'projection' }">Projection</RouterLink>-->
         <a :href="`${API_BASE}/feed.xml`" @click="closeMenu">RSS</a>
       </nav>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="header-button gesture-toggle"
+          :aria-pressed="gesturesOn"
+          aria-label="Gesture control (G)"
+          title="Gesture control (G)"
+          @click="toggleGestures"
+        >
+          <span aria-hidden="true">✋</span>
+          <span class="gesture-label" aria-hidden="true">Gestures</span>
+        </button>
+
+        <button
+          ref="menuButton"
+          type="button"
+          class="header-button menu-toggle"
+          :class="{ open: menuOpen }"
+          :aria-expanded="menuOpen"
+          aria-controls="site-nav"
+          @click="toggleMenu"
+        >
+          <span class="menu-icon" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span class="sr-only">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
+        </button>
+      </div>
     </header>
 
     <main class="site-main">
@@ -125,7 +150,7 @@ onBeforeUnmount(() => {
     </main>
   </ProjectionStage>
 
-  <GestureControl />
+  <GestureControl v-model="gesturesOn" />
 </template>
 
 <style scoped>
@@ -139,7 +164,6 @@ onBeforeUnmount(() => {
 .site-header {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
   gap: 0 var(--space);
   border-bottom: 1px solid var(--c-border);
@@ -154,16 +178,37 @@ nav {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space);
+  margin-left: auto;
 }
 
-.menu-toggle {
-  display: none;
-  padding: 0.5rem;
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.header-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
   color: inherit;
   background: none;
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
   cursor: pointer;
+}
+
+.gesture-toggle[aria-pressed='true'] {
+  color: var(--c-bg);
+  background: var(--c-text);
+  border-color: var(--c-text);
+}
+
+.menu-toggle {
+  display: none;
+  padding: 0.5rem;
 }
 
 .menu-icon {
@@ -225,16 +270,25 @@ nav {
 }
 
 @media (max-width: 600px) {
+  .header-actions {
+    margin-left: auto;
+  }
+
+  .gesture-label {
+    display: none;
+  }
+
   .menu-toggle {
     display: inline-flex;
   }
 
   nav {
     display: none;
+    order: 3;
     flex-basis: 100%;
     flex-direction: column;
     gap: 0;
-    margin-top: var(--space);
+    margin: var(--space) 0 0;
   }
 
   nav.open {
