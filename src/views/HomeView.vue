@@ -32,7 +32,9 @@ async function loadPosts() {
     meta.value = res.meta
   } catch (e) {
     error.value =
-      e instanceof ApiError ? `Posts laden mislukt (HTTP ${e.status}).` : 'Backend niet bereikbaar.'
+      e instanceof ApiError
+        ? `Something went wrong loading the posts: (HTTP ${e.status}).`
+        : 'Backend not available.'
   } finally {
     loading.value = false
   }
@@ -76,31 +78,31 @@ watch([selected, page], loadPosts, { immediate: true })
   </div>
 
   <p v-if="selected" class="feed-link">
-    <a :href="`${API_BASE}/categories/${selected}/feed.xml`">RSS-feed van deze categorie</a>
+    <a :href="`${API_BASE}/categories/${selected}/feed.xml`">RSS-feed of this category</a>
   </p>
 
   <p v-if="loading">Laden…</p>
   <p v-else-if="error" class="error">{{ error }}</p>
-  <p v-else-if="!posts.length">Geen posts gevonden.</p>
+  <p v-else-if="!posts.length">No posts available.</p>
 
   <template v-else>
     <PostCard v-for="post in posts" :key="post.id" :post="post" />
 
-    <nav v-if="meta && meta.last_page > 1" class="pagination" aria-label="Paginering">
+    <nav v-if="meta && meta.last_page > 1" class="pagination" aria-label="Pagination">
       <button
         type="button"
         :disabled="meta.current_page <= 1"
         @click="goToPage(meta.current_page - 1)"
       >
-        Vorige
+        Previous
       </button>
-      <span>Pagina {{ meta.current_page }} van {{ meta.last_page }}</span>
+      <span>Page {{ meta.current_page }} of {{ meta.last_page }}</span>
       <button
         type="button"
         :disabled="meta.current_page >= meta.last_page"
         @click="goToPage(meta.current_page + 1)"
       >
-        Volgende
+        Next
       </button>
     </nav>
   </template>

@@ -72,11 +72,11 @@ onBeforeUnmount(() => {
       <RouterLink to="/" class="site-title">Web Topics</RouterLink>
       <nav>
         <RouterLink to="/">Posts</RouterLink>
-        <RouterLink :to="{ name: 'reader' }">Lezer</RouterLink>
+        <RouterLink :to="{ name: 'reader' }">Reader</RouterLink>
         <RouterLink :to="{ name: 'webmentions' }">Webmentions</RouterLink>
-        <RouterLink :to="{ name: 'sparql' }">SPARQL</RouterLink>
-        <RouterLink :to="{ name: 'map' }">Kaart</RouterLink>
-        <RouterLink :to="{ name: 'projection' }">Projectie</RouterLink>
+        <RouterLink :to="{ name: 'sparql' }">Queries</RouterLink>
+        <RouterLink :to="{ name: 'map' }">Places I've visited</RouterLink>
+        <RouterLink :to="{ name: 'projection' }">Projection</RouterLink>
         <a :href="`${API_BASE}/feed.xml`">RSS</a>
       </nav>
     </header>

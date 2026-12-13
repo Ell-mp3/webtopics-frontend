@@ -34,8 +34,8 @@ async function load(slug: string) {
 
     error.value =
       e instanceof ApiError && e.status === 404
-        ? 'Deze post bestaat niet (meer).'
-        : 'De post kon niet geladen worden. Probeer het later opnieuw.'
+        ? 'This post doesn\t exist (anymore).'
+        : "This post couln't be loaded. Try again later.."
   } finally {
     if (current === requestId) loading.value = false
   }
@@ -55,16 +55,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <p v-if="loading" class="status">Laden…</p>
+  <p v-if="loading" class="status">Loading…</p>
 
   <div v-else-if="error" class="status" role="alert">
     <p>{{ error }}</p>
-    <RouterLink :to="{ name: 'home' }">← Terug naar alle posts</RouterLink>
+    <RouterLink :to="{ name: 'home' }">Back to overview </RouterLink>
   </div>
 
   <article v-else-if="post">
     <header>
-      <RouterLink :to="{ name: 'home' }" class="back">← Alle posts</RouterLink>
+      <RouterLink :to="{ name: 'home' }" class="back">← All posts</RouterLink>
 
       <figure v-if="post.image && !heroFailed" class="hero">
         <img

@@ -7,11 +7,9 @@ import type { SparqlQuery, SparqlResult } from '@/types'
 const route = useRoute()
 const router = useRouter()
 
-// ---- list of stored queries ----
 const queries = ref<SparqlQuery[]>([])
 const listError = ref<string | null>(null)
 
-// selected query lives in the URL: /sparql?query=01-recent-posts
 const selected = computed<string | null>(() => {
   const q = route.query.query
   return typeof q === 'string' ? q : (queries.value[0]?.name ?? null)
@@ -26,11 +24,10 @@ onMounted(async () => {
     const res = await api<{ data: SparqlQuery[] }>('/sparql/queries')
     queries.value = res.data
   } catch {
-    listError.value = 'De lijst met queries kon niet geladen worden.'
+    listError.value = 'The list of queries couldn\t be loaded.'
   }
 })
 
-// ---- running a query ----
 const result = ref<SparqlResult | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -60,17 +57,17 @@ async function run(name: string) {
 
 function errorMessage(e: unknown): string {
   if (!(e instanceof ApiError)) {
-    return 'Geen verbinding met de server. Controleer je internetverbinding.'
+    return 'Lost connection to the server. Check you internet connection.'
   }
   switch (e.status) {
     case 503:
-      return 'Het SPARQL-endpoint antwoordt niet. Probeer het over een paar minuten opnieuw.'
+      return "The SPARQL-endpoint isn't responding, try again in a few minutes."
     case 502:
-      return 'Het SPARQL-endpoint gaf een fout terug bij het uitvoeren van deze query.'
+      return 'The SPARQL-endpoint ran into an error while running this query.'
     case 404:
-      return 'Deze query bestaat niet.'
+      return 'This query doesn\t exist.'
     default:
-      return `Er ging iets mis (HTTP ${e.status}).`
+      return `Something went wrong... (HTTP ${e.status}).`
   }
 }
 
@@ -82,7 +79,6 @@ watch(
   { immediate: true },
 )
 
-// ---- display helpers ----
 const prefixes: [string, string][] = [
   ['http://www.wikidata.org/entity/', 'wd:'],
   ['https://schema.org/', 'schema:'],
@@ -105,7 +101,7 @@ function shorten(uri: string): string {
 </script>
 
 <template>
-  <h1>SPARQL</h1>
+  <h1>SPARQL queries</h1>
   <p class="intro">
     Mijn blogdata als linked data (RDF), bevraagd met SPARQL op een eigen Fuseki-triplestore. Kies
     een query om ze live uit te voeren.

@@ -65,9 +65,7 @@ const moreLink = computed(() => {
   const href = source.site_url ?? source.url
   return {
     href,
-    text: isYoutube(href)
-      ? 'Meer bekijken? Open de volledige playlist op YouTube →'
-      : `Meer lezen op ${source.title} →`,
+    text: isYoutube(href) ? 'Watch more?' : `Read more?`,
   }
 })
 
@@ -134,21 +132,18 @@ function titleOf(item: ReaderItem): string {
 </script>
 
 <template>
-  <h1>Lezer</h1>
-  <p class="intro">
-    De nieuwste berichten van blogs die ik volg, opgehaald via hun RSS- of Atom-feed.
-  </p>
-
+  <h1>Reader</h1>
+  <p class="intro">The newest posts on blogs I follow via RSS!</p>
   <p v-if="loading && !data" class="status">Feeds ophalen…</p>
 
   <div v-else-if="error" class="status" role="alert">
     <p>{{ error }}</p>
-    <button type="button" @click="load">Opnieuw proberen</button>
+    <button type="button" @click="load">Try again</button>
   </div>
 
   <template v-else-if="data">
     <div v-if="data.errors.length" class="warning" role="status">
-      <p>Deze feeds konden nu niet gelezen worden:</p>
+      <p>These feeds couldn't be read:</p>
       <ul>
         <li v-for="e in data.errors" :key="e.url">
           {{ e.source }} (<a :href="e.url" rel="noopener">{{ e.url }}</a
@@ -172,7 +167,7 @@ function titleOf(item: ReaderItem): string {
       </button>
     </div>
 
-    <p v-if="data.items.length === 0" class="status">Geen berichten gevonden.</p>
+    <p v-if="data.items.length === 0" class="status">No posts found.</p>
 
     <ol v-else class="items" :class="{ busy: loading }" :aria-busy="loading">
       <li

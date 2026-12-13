@@ -54,7 +54,7 @@ async function load() {
       lonLat: f.geometry.coordinates,
     }))
   } catch {
-    error.value = 'De plaatsen konden niet geladen worden.'
+    error.value = "The places couldn't be loaded."
   } finally {
     loading.value = false
   }
@@ -180,7 +180,7 @@ const sparqlLayer = new VectorLayer({
     new Style({
       image: new CircleStyle({
         radius: 15,
-        fill: new Fill({ color: 'rgba(255, 255, 255, 0.01)' }), // clickable inside the ring
+        fill: new Fill({ color: 'rgba(255, 255, 255, 0.01)' }),
         stroke: new Stroke({ color: cssVar('--c-text'), width: 2, lineDash: [4, 3] }),
       }),
     }),
@@ -208,8 +208,8 @@ async function loadSparql() {
   } catch (e) {
     sparqlError.value =
       e instanceof ApiError && e.status === 503
-        ? 'Het SPARQL-endpoint antwoordt niet. Probeer het later opnieuw.'
-        : 'De SPARQL-query kon niet uitgevoerd worden.'
+        ? "The SPARQL-endpoint isn't answering. Please try again later."
+        : 'The SPARQL-query could not be run.'
   } finally {
     sparqlLoading.value = false
   }
@@ -296,10 +296,8 @@ load()
 
 <template>
   <section>
-    <h1>Kaart</h1>
-    <p class="intro">
-      Alle posts met een locatie. Klik op een punt om de posts van die plek te zien.
-    </p>
+    <h1>Places I've visited</h1>
+    <p class="intro">All my posts with a location</p>
 
     <div
       v-if="filterCategories.length"
@@ -324,34 +322,33 @@ load()
     <div class="sparql-toggle">
       <label>
         <input v-model="showSparql" type="checkbox" />
-        Toon plaatsen uit de triplestore (SPARQL)
+        Also show places from the triplestore (SPARQL)
       </label>
-      <span v-if="sparqlLoading" class="status">Query uitvoeren…</span>
+      <span v-if="sparqlLoading" class="status">Running query...</span>
       <span v-else-if="sparqlError" class="status" role="alert">
         {{ sparqlError }}
-        <button type="button" @click="loadSparql">Opnieuw</button>
+        <button type="button" @click="loadSparql">Try again.</button>
       </span>
       <span v-else-if="showSparql" class="status">
-        {{ sparqlPlaces.length }} plaatsen ·
+        {{ sparqlPlaces.length }} places ·
         <RouterLink :to="{ name: 'sparql', query: { query: SPARQL_QUERY } }"
-          >bekijk de query</RouterLink
+          >view the query</RouterLink
         >
       </span>
     </div>
 
-    <p v-if="loading" class="status">Plaatsen laden…</p>
+    <p v-if="loading" class="status">Loading places...</p>
     <div v-else-if="error" class="status" role="alert">
       <p>{{ error }}</p>
-      <button type="button" @click="load">Opnieuw proberen</button>
+      <button type="button" @click="load">Try again.</button>
     </div>
     <p v-else class="status">
-      {{ groups.size }} {{ groups.size === 1 ? 'plaats' : 'plaatsen' }} · {{ visiblePosts.length }}
+      {{ groups.size }} {{ groups.size === 1 ? 'place' : 'places' }} · {{ visiblePosts.length }}
       {{ visiblePosts.length === 1 ? 'post' : 'posts' }}
     </p>
 
     <div ref="mapEl" class="map" />
 
-    <!-- OpenLayers moves this element into the map as an overlay -->
     <div v-show="activeGroup || activeSparql" ref="popupEl" class="popup">
       <template v-if="activeGroup">
         <button type="button" class="close" aria-label="Sluiten" @click="closePopup">×</button>
@@ -383,7 +380,7 @@ load()
           {{ activeSparql.lonLat[1].toFixed(4) }}, {{ activeSparql.lonLat[0].toFixed(4) }}
         </p>
         <a v-if="activeSparql.wikidata" :href="activeSparql.wikidata" rel="noopener">
-          Bekijk op Wikidata
+          View on Wikidata
         </a>
       </template>
     </div>

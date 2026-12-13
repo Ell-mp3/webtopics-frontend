@@ -17,7 +17,7 @@ import { api } from '@/api'
 import type { PlacesGeoJson } from '@/types'
 import ProjectionStage from '@/components/ProjectionStage.vue'
 
-const POLL_MS = 5_000 // doel 4: new post visible within 10 s
+const POLL_MS = 5_000
 const HIGHLIGHT_MS = 30_000
 const BANNER_MS = 10_000
 
@@ -66,7 +66,6 @@ async function poll() {
   try {
     const geo = await api<PlacesGeoJson>('/places.geojson')
 
-    // detect posts that weren't there on the previous poll
     if (knownIds) {
       for (const f of geo.features) {
         if (knownIds.has(f.id)) continue
@@ -79,7 +78,6 @@ async function poll() {
     }
     knownIds = new Set(geo.features.map((f) => f.id))
 
-    // one marker per location
     const groups = new Map<string, Group>()
     for (const f of geo.features) {
       const key = f.geometry.coordinates.join(',')
