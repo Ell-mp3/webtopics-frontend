@@ -6,20 +6,26 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView },
     { path: '/posts/:slug', name: 'post', component: () => import('../views/PostView.vue') },
-    { path: '/lezer', name: 'reader', component: () => import('../views/ReaderView.vue') },
+    { path: '/following', name: 'reader', component: () => import('../views/ReaderView.vue') },
     {
       path: '/webmentions',
       name: 'webmentions',
       component: () => import('../views/WebmentionsView.vue'),
     },
     { path: '/sparql', name: 'sparql', component: () => import('../views/SparqlView.vue') },
-    { path: '/kaart', name: 'map', component: () => import('../views/MapView.vue') },
+    { path: '/places', name: 'map', component: () => import('../views/MapView.vue') },
     {
-      path: '/projectie',
+      path: '/projection',
       name: 'projection',
       component: () => import('../views/ProjectionView.vue'),
       meta: { bare: true },
     },
+    { path: '/more', name: 'more', component: () => import('../views/MoreView.vue') },
+
+    // Old (Dutch) URLs keep working
+    { path: '/lezer', redirect: { name: 'reader' } },
+    { path: '/kaart', redirect: { name: 'map' } },
+    { path: '/projectie', redirect: { name: 'projection' } },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
