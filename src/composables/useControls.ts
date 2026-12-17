@@ -10,7 +10,6 @@ function loadBeamer(): boolean {
   }
 }
 
-
 const beamer = ref(loadBeamer())
 const gesturesOn = ref(false)
 

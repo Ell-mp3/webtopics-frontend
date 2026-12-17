@@ -81,10 +81,10 @@ loadCategories()
   <section aria-labelledby="more-beamer">
     <h2 id="more-beamer">Beamer mode</h2>
     <p>
-      Beamer mode is for projecting this site onto a wall or an object. You drag the four corners
-      of the page onto the surface, so the image lines up even when the beamer stands at an angle,
-      and you can draw a mask so nothing is projected outside the edges. The settings are saved in
-      this browser, so you only have to line things up once.
+      Beamer mode is for projecting this site onto a wall or an object. You drag the four corners of
+      the page onto the surface, so the image lines up even when the beamer stands at an angle, and
+      you can draw a mask so nothing is projected outside the edges. The settings are saved in this
+      browser, so you only have to line things up once.
     </p>
 
     <button type="button" class="toggle" :aria-pressed="beamer" @click="toggleBeamer">
@@ -92,32 +92,34 @@ loadCategories()
     </button>
 
     <table>
-      <caption class="sr-only">Beamer mode shortcuts</caption>
+      <caption class="sr-only">
+        Beamer mode shortcuts
+      </caption>
       <tbody>
-      <tr>
-        <th scope="row"><kbd>B</kbd></th>
-        <td>Turn beamer mode on or off</td>
-      </tr>
-      <tr>
-        <th scope="row"><kbd>C</kbd></th>
-        <td>Corners: drag points 1–4 onto the corners of the surface</td>
-      </tr>
-      <tr>
-        <th scope="row"><kbd>M</kbd></th>
-        <td>Mask: click to add points, drag to move them</td>
-      </tr>
-      <tr>
-        <th scope="row"><kbd>Backspace</kbd></th>
-        <td>Remove the last mask point</td>
-      </tr>
-      <tr>
-        <th scope="row"><kbd>R</kbd></th>
-        <td>Reset the corners or clear the mask (in that mode)</td>
-      </tr>
-      <tr>
-        <th scope="row"><kbd>Esc</kbd></th>
-        <td>Done editing</td>
-      </tr>
+        <tr>
+          <th scope="row"><kbd>B</kbd></th>
+          <td>Turn beamer mode on or off</td>
+        </tr>
+        <tr>
+          <th scope="row"><kbd>C</kbd></th>
+          <td>Corners: drag points 1–4 onto the corners of the surface</td>
+        </tr>
+        <tr>
+          <th scope="row"><kbd>M</kbd></th>
+          <td>Mask: click to add points, drag to move them</td>
+        </tr>
+        <tr>
+          <th scope="row"><kbd>Backspace</kbd></th>
+          <td>Remove the last mask point</td>
+        </tr>
+        <tr>
+          <th scope="row"><kbd>R</kbd></th>
+          <td>Reset the corners or clear the mask (in that mode)</td>
+        </tr>
+        <tr>
+          <th scope="row"><kbd>Esc</kbd></th>
+          <td>Done editing</td>
+        </tr>
       </tbody>
     </table>
   </section>
@@ -135,24 +137,26 @@ loadCategories()
     </button>
 
     <table>
-      <caption class="sr-only">Gestures</caption>
+      <caption class="sr-only">
+        Gestures
+      </caption>
       <tbody>
-      <tr>
-        <th scope="row">👉</th>
-        <td>Point your index finger <strong>right</strong>: next link (Tab)</td>
-      </tr>
-      <tr>
-        <th scope="row">👈</th>
-        <td>Point your index finger <strong>left</strong>: previous link (Shift+Tab)</td>
-      </tr>
-      <tr>
-        <th scope="row">🖐️</th>
-        <td>Show your <strong>palm</strong>: open the selected link (Enter)</td>
-      </tr>
-      <tr>
-        <th scope="row"><kbd>G</kbd></th>
-        <td>Turn gesture control on or off</td>
-      </tr>
+        <tr>
+          <th scope="row">👉</th>
+          <td>Point your index finger <strong>right</strong>: next link (Tab)</td>
+        </tr>
+        <tr>
+          <th scope="row">👈</th>
+          <td>Point your index finger <strong>left</strong>: previous link (Shift+Tab)</td>
+        </tr>
+        <tr>
+          <th scope="row">🖐️</th>
+          <td>Show your <strong>palm</strong>: open the selected link (Enter)</td>
+        </tr>
+        <tr>
+          <th scope="row"><kbd>G</kbd></th>
+          <td>Turn gesture control on or off</td>
+        </tr>
       </tbody>
     </table>
     <p class="muted">Hold a gesture for a moment to trigger it; keep pointing to keep moving.</p>
