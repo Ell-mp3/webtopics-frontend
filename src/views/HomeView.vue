@@ -14,10 +14,20 @@ const categories = ref<Category[]>([])
 const loading = ref(true)
 const error = ref('')
 
-const selected = computed(() =>
-  typeof route.query.categorie === 'string' ? route.query.categorie : '',
+function queryValue(...keys: string[]): string {
+  for (const key of keys) {
+    const value = route.query[key]
+    if (typeof value === 'string' && value) return value
+  }
+  return ''
+}
+
+const selected = computed(() => queryValue('category', 'categorie'))
+const page = computed(() => Number(queryValue('page', 'pagina')) || 1)
+
+const selectedName = computed(
+  () => categories.value.find((c) => c.slug === selected.value)?.name ?? selected.value,
 )
-const page = computed(() => Number(route.query.pagina) || 1)
 
 async function loadPosts() {
   loading.value = true
@@ -33,8 +43,8 @@ async function loadPosts() {
   } catch (e) {
     error.value =
       e instanceof ApiError
-        ? `Something went wrong loading the posts: (HTTP ${e.status}).`
-        : 'Backend not available.'
+        ? `Something went wrong loading the posts (HTTP ${e.status}).`
+        : "The posts couldn't be loaded. Please try again later."
   } finally {
     loading.value = false
   }
@@ -49,11 +59,13 @@ async function loadCategories() {
 }
 
 function selectCategory(slug: string) {
-  router.push({ query: slug ? { categorie: slug } : {} })
+  router.push({ query: slug ? { category: slug } : {} })
 }
 
 function goToPage(p: number) {
-  router.push({ query: { ...route.query, pagina: String(p) } })
+  router.push({
+    query: { ...(selected.value ? { category: selected.value } : {}), page: String(p) },
+  })
 }
 
 loadCategories()
@@ -63,8 +75,8 @@ watch([selected, page], loadPosts, { immediate: true })
 <template>
   <h1>Posts</h1>
 
-  <div v-if="categories.length" class="filter" role="group" aria-label="Filter op categorie">
-    <button type="button" :aria-pressed="!selected" @click="selectCategory('')">Alles</button>
+  <div v-if="categories.length" class="filter" role="group" aria-label="Filter by category">
+    <button type="button" :aria-pressed="!selected" @click="selectCategory('')">All</button>
     <button
       v-for="category in categories"
       :key="category.id"
@@ -73,17 +85,17 @@ watch([selected, page], loadPosts, { immediate: true })
       @click="selectCategory(category.slug)"
     >
       {{ category.name }}
-      <span class="count">{{ category.posts_count }}</span>
+      <span class="count"> {{ category.posts_count }}<span class="sr-only"> posts</span> </span>
     </button>
   </div>
 
   <p v-if="selected" class="feed-link">
-    <a :href="`${API_BASE}/categories/${selected}/feed.xml`">RSS-feed of this category</a>
+    <a :href="`${API_BASE}/categories/${selected}/feed.xml`">RSS feed for {{ selectedName }}</a>
   </p>
 
-  <p v-if="loading">Laden…</p>
-  <p v-else-if="error" class="error">{{ error }}</p>
-  <p v-else-if="!posts.length">No posts available.</p>
+  <p v-if="loading" role="status">Loading…</p>
+  <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+  <p v-else-if="!posts.length" role="status">No posts available.</p>
 
   <template v-else>
     <PostCard v-for="post in posts" :key="post.id" :post="post" />
@@ -94,7 +106,7 @@ watch([selected, page], loadPosts, { immediate: true })
         :disabled="meta.current_page <= 1"
         @click="goToPage(meta.current_page - 1)"
       >
-        Previous
+        Previous<span class="sr-only"> page</span>
       </button>
       <span>Page {{ meta.current_page }} of {{ meta.last_page }}</span>
       <button
@@ -102,7 +114,7 @@ watch([selected, page], loadPosts, { immediate: true })
         :disabled="meta.current_page >= meta.last_page"
         @click="goToPage(meta.current_page + 1)"
       >
-        Next
+        Next<span class="sr-only"> page</span>
       </button>
     </nav>
   </template>
@@ -117,10 +129,11 @@ watch([selected, page], loadPosts, { immediate: true })
 }
 
 button {
+  min-height: 2rem;
   font: inherit;
   color: var(--c-text);
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-text);
   border-radius: var(--radius);
   padding: 0.25rem 0.75rem;
   cursor: pointer;

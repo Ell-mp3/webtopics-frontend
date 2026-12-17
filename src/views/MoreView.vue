@@ -5,7 +5,16 @@ import { api, API_BASE } from '@/api'
 import type { Category } from '@/types'
 import { useControls } from '@/composables/useControls'
 
-const { beamer, gesturesOn, toggleBeamer, toggleGestures } = useControls()
+const {
+  beamer,
+  gesturesOn,
+  shortcutsOn,
+  projectionMode,
+  toggleBeamer,
+  toggleGestures,
+  toggleShortcuts,
+  setProjectionMode,
+} = useControls()
 
 const categories = ref<Category[]>([])
 const categoriesFailed = ref(false)
@@ -44,7 +53,8 @@ loadCategories()
         <RouterLink :to="{ name: 'projection' }">Live projection map</RouterLink>
         <p>
           A full-screen map for a beamer that updates by itself: new posts pop up within a few
-          seconds. Press <kbd>F</kbd> for full screen and <kbd>H</kbd> to come back here.
+          seconds. Press <kbd>F</kbd> for full screen and <kbd>H</kbd> to come back here, or use the
+          buttons in the top corners.
         </p>
       </li>
     </ul>
@@ -61,15 +71,19 @@ loadCategories()
     </p>
     <ul class="feeds">
       <li>
-        <a :href="mainFeed">All posts</a>
+        <a :href="mainFeed">RSS feed: all posts</a>
         <code>{{ mainFeed }}</code>
       </li>
       <li v-for="category in categories" :key="category.id">
-        <a :href="absolute(`/categories/${category.slug}/feed.xml`)">{{ category.name }}</a>
+        <a :href="absolute(`/categories/${category.slug}/feed.xml`)">
+          RSS feed: {{ category.name }}
+        </a>
         <code>{{ absolute(`/categories/${category.slug}/feed.xml`) }}</code>
       </li>
     </ul>
-    <p v-if="categoriesFailed" class="muted">The feeds per category couldn't be loaded.</p>
+    <p v-if="categoriesFailed" class="muted" role="status">
+      The feeds per category couldn't be loaded.
+    </p>
 
     <h3>Fediverse</h3>
     <p>
@@ -81,18 +95,43 @@ loadCategories()
   <section aria-labelledby="more-beamer">
     <h2 id="more-beamer">Beamer mode</h2>
     <p>
-      Beamer mode is for projecting this site onto a wall or an object. You drag the four corners of
+      Beamer mode is for projecting this site onto a wall or an object. You move the four corners of
       the page onto the surface, so the image lines up even when the beamer stands at an angle, and
       you can draw a mask so nothing is projected outside the edges. The settings are saved in this
       browser, so you only have to line things up once.
     </p>
+    <p>
+      Every point can be dragged, but also clicked and then placed with a second click, or moved
+      with the arrow keys (hold Shift for small steps).
+    </p>
 
-    <button type="button" class="toggle" :aria-pressed="beamer" @click="toggleBeamer">
-      Beamer mode: {{ beamer ? 'on' : 'off' }}
-    </button>
+    <div class="button-row">
+      <button type="button" class="toggle" :aria-pressed="beamer" @click="toggleBeamer">
+        Beamer mode: {{ beamer ? 'on' : 'off' }}
+      </button>
+      <button
+        type="button"
+        class="toggle"
+        :aria-pressed="projectionMode === 'corners'"
+        :disabled="!beamer"
+        @click="setProjectionMode('corners')"
+      >
+        Line up the corners
+      </button>
+      <button
+        type="button"
+        class="toggle"
+        :aria-pressed="projectionMode === 'mask'"
+        :disabled="!beamer"
+        @click="setProjectionMode('mask')"
+      >
+        Draw the mask
+      </button>
+    </div>
+    <p v-if="!beamer" class="muted">Turn on beamer mode first to edit the corners or the mask.</p>
 
     <table>
-      <caption class="sr-only">
+      <caption>
         Beamer mode shortcuts
       </caption>
       <tbody>
@@ -102,19 +141,23 @@ loadCategories()
         </tr>
         <tr>
           <th scope="row"><kbd>C</kbd></th>
-          <td>Corners: drag points 1–4 onto the corners of the surface</td>
+          <td>Line up the corners (points 1–4)</td>
         </tr>
         <tr>
           <th scope="row"><kbd>M</kbd></th>
-          <td>Mask: click to add points, drag to move them</td>
+          <td>Draw the mask: click to add points</td>
         </tr>
         <tr>
-          <th scope="row"><kbd>Backspace</kbd></th>
-          <td>Remove the last mask point</td>
+          <th scope="row"><kbd>Arrow keys</kbd></th>
+          <td>Move the focused point (with <kbd>Shift</kbd>: smaller steps)</td>
+        </tr>
+        <tr>
+          <th scope="row"><kbd>Delete</kbd></th>
+          <td>Remove the focused mask point</td>
         </tr>
         <tr>
           <th scope="row"><kbd>R</kbd></th>
-          <td>Reset the corners or clear the mask (in that mode)</td>
+          <td>Reset the corners or clear the mask</td>
         </tr>
         <tr>
           <th scope="row"><kbd>Esc</kbd></th>
@@ -129,7 +172,8 @@ loadCategories()
     <p>
       Navigate the site with your hand in front of the webcam, handy when the site is projected and
       you're not standing next to the keyboard. Hand tracking runs entirely in your browser: no
-      images are sent or stored.
+      images are sent or stored. Your choice is remembered; in a new browser session you'll be asked
+      once more before the camera turns on.
     </p>
 
     <button type="button" class="toggle" :aria-pressed="gesturesOn" @click="toggleGestures">
@@ -137,21 +181,21 @@ loadCategories()
     </button>
 
     <table>
-      <caption class="sr-only">
+      <caption>
         Gestures
       </caption>
       <tbody>
         <tr>
-          <th scope="row">👉</th>
-          <td>Point your index finger <strong>right</strong>: next link (Tab)</td>
+          <th scope="row"><span aria-hidden="true">👉</span> Point right</th>
+          <td>Next link (Tab)</td>
         </tr>
         <tr>
-          <th scope="row">👈</th>
-          <td>Point your index finger <strong>left</strong>: previous link (Shift+Tab)</td>
+          <th scope="row"><span aria-hidden="true">👈</span> Point left</th>
+          <td>Previous link (Shift+Tab)</td>
         </tr>
         <tr>
-          <th scope="row">🖐️</th>
-          <td>Show your <strong>palm</strong>: open the selected link (Enter)</td>
+          <th scope="row"><span aria-hidden="true">🖐️</span> Open palm</th>
+          <td>Open the selected link (Enter)</td>
         </tr>
         <tr>
           <th scope="row"><kbd>G</kbd></th>
@@ -160,6 +204,18 @@ loadCategories()
       </tbody>
     </table>
     <p class="muted">Hold a gesture for a moment to trigger it; keep pointing to keep moving.</p>
+  </section>
+
+  <section aria-labelledby="more-a11y">
+    <h2 id="more-a11y">Keyboard shortcuts</h2>
+    <p>
+      The single-letter shortcuts (B, C, M, R, G, H, F) can get in the way of screen readers or
+      speech input. You can turn them off here; everything they do is also available as a button.
+      Arrow keys and Esc keep working.
+    </p>
+    <button type="button" class="toggle" :aria-pressed="shortcutsOn" @click="toggleShortcuts">
+      Single-letter shortcuts: {{ shortcutsOn ? 'on' : 'off' }}
+    </button>
   </section>
 </template>
 
@@ -214,13 +270,20 @@ h3 {
   word-break: break-all;
 }
 
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .toggle {
+  min-height: 2.25rem;
   margin: 0.5rem 0 var(--space);
   padding: 0.375rem 0.75rem;
   font: inherit;
   color: var(--c-text);
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-text);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -231,8 +294,19 @@ h3 {
   border-color: var(--c-text);
 }
 
+.toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 table {
   border-collapse: collapse;
+}
+
+caption {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  text-align: left;
 }
 
 th,
@@ -260,17 +334,5 @@ kbd {
 .muted {
   color: var(--c-muted);
   font-size: 0.9rem;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 </style>

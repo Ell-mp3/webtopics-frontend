@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api'
 import type { SentWebmention, Webmention, WebmentionType } from '@/types'
 
-const REFRESH_MS = 15_000 // doel 1: a test mention must show up within 1 minute
+const REFRESH_MS = 15_000
+const PAUSE_KEY = 'webtopics-webmentions-paused'
 
-// ---- received (doel 3) ----
+const route = useRoute()
+const router = useRouter()
+
 const received = ref<Webmention[]>([])
 const receivedLoading = ref(true)
 const receivedError = ref<string | null>(null)
@@ -18,23 +22,39 @@ async function loadReceived() {
     receivedError.value = null
     lastUpdated.value = new Date()
   } catch {
-    receivedError.value = 'De ontvangen webmentions konden niet geladen worden.'
+    receivedError.value = "The received webmentions couldn't be loaded."
   } finally {
     receivedLoading.value = false
   }
 }
 
+function loadPaused(): boolean {
+  try {
+    return localStorage.getItem(PAUSE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+const paused = ref(loadPaused())
+
+watch(paused, (on) => {
+  try {
+    localStorage.setItem(PAUSE_KEY, on ? '1' : '0')
+  } catch {}
+  if (!on) loadReceived()
+})
+
 let timer: ReturnType<typeof setInterval> | undefined
 
 function onVisibilityChange() {
-  // refresh right away when the tab becomes visible again
-  if (document.visibilityState === 'visible') loadReceived()
+  if (document.visibilityState === 'visible' && !paused.value) loadReceived()
 }
 
 onMounted(() => {
   loadReceived()
   timer = setInterval(() => {
-    if (document.visibilityState === 'visible') loadReceived()
+    if (document.visibilityState === 'visible' && !paused.value) loadReceived()
   }, REFRESH_MS)
   document.addEventListener('visibilitychange', onVisibilityChange)
 })
@@ -44,11 +64,14 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 
-// ---- sent (doel 4) ----
 const sent = ref<SentWebmention[]>([])
 const sentLoading = ref(true)
 const sentError = ref<string | null>(null)
-const showAll = ref(false)
+
+const showAll = computed({
+  get: () => route.query.all === '1',
+  set: (on: boolean) => router.replace({ query: on ? { all: '1' } : {} }),
+})
 
 async function loadSent() {
   sentLoading.value = true
@@ -59,7 +82,7 @@ async function loadSent() {
     )
     sent.value = res.data
   } catch {
-    sentError.value = 'De verzonden webmentions konden niet geladen worden.'
+    sentError.value = "The sent webmentions couldn't be loaded."
   } finally {
     sentLoading.value = false
   }
@@ -67,19 +90,18 @@ async function loadSent() {
 
 watch(showAll, loadSent, { immediate: true })
 
-// ---- helpers ----
 const typeLabels: Record<WebmentionType, string> = {
   like: 'Like',
   repost: 'Repost',
-  reply: 'Reactie',
-  mention: 'Vermelding',
+  reply: 'Reply',
+  mention: 'Mention',
 }
 
 const statusLabels: Record<string, string> = {
-  sent: 'Verzonden',
-  failed: 'Mislukt',
-  pending: 'Bezig',
-  no_endpoint: 'Geen endpoint',
+  sent: 'Sent',
+  failed: 'Failed',
+  pending: 'Pending',
+  no_endpoint: 'No endpoint',
 }
 
 function statusLabel(w: SentWebmention): string {
@@ -89,11 +111,11 @@ function statusLabel(w: SentWebmention): string {
 
 function dateTime(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('nl-BE', { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 function time(d: Date): string {
-  return d.toLocaleTimeString('nl-BE')
+  return d.toLocaleTimeString('en-GB')
 }
 
 function host(url: string): string {
@@ -111,30 +133,39 @@ function host(url: string): string {
   <!-- RECEIVED -->
   <section aria-labelledby="received-title">
     <div class="section-head">
-      <h2 id="received-title">Ontvangen</h2>
-      <p class="hint" aria-live="polite">
-        Laatste 10, nieuwste eerst · ververst elke {{ REFRESH_MS / 1000 }} s
-        <template v-if="lastUpdated"> · bijgewerkt om {{ time(lastUpdated) }}</template>
+      <h2 id="received-title">Received</h2>
+      <p class="hint">
+        Last 10, newest first ·
+        <template v-if="paused">auto-refresh paused</template>
+        <template v-else>refreshes every {{ REFRESH_MS / 1000 }} s</template>
+        <template v-if="lastUpdated"> · updated at {{ time(lastUpdated) }}</template>
       </p>
+      <label class="toggle">
+        <input v-model="paused" type="checkbox" />
+        Pause auto-refresh
+      </label>
     </div>
 
-    <p v-if="receivedLoading" class="status">Laden…</p>
+    <p v-if="receivedLoading" class="status" role="status">Loading…</p>
     <p v-else-if="receivedError && received.length === 0" class="status" role="alert">
       {{ receivedError }}
     </p>
-    <p v-else-if="received.length === 0" class="status">Nog geen webmentions ontvangen.</p>
+    <p v-else-if="received.length === 0" class="status">No webmentions received yet.</p>
 
     <div v-else class="table-wrap">
       <p v-if="receivedError" class="status" role="alert">
-        {{ receivedError }} (je ziet de vorige gegevens)
+        {{ receivedError }} (showing the previous data)
       </p>
       <table>
+        <caption class="sr-only">
+          Received webmentions, newest first
+        </caption>
         <thead>
           <tr>
-            <th scope="col">Datum</th>
+            <th scope="col">Date</th>
             <th scope="col">Type</th>
-            <th scope="col">Bron</th>
-            <th scope="col">Over post</th>
+            <th scope="col">Source</th>
+            <th scope="col">About post</th>
           </tr>
         </thead>
         <tbody>
@@ -147,7 +178,7 @@ function host(url: string): string {
             </td>
             <td class="url">
               <a :href="w.source" rel="nofollow ugc noopener">{{ w.source }}</a>
-              <span v-if="w.author.name" class="sub">door {{ w.author.name }}</span>
+              <span v-if="w.author.name" class="sub">by {{ w.author.name }}</span>
             </td>
             <td>
               <RouterLink v-if="w.post" :to="{ name: 'post', params: { slug: w.post.slug } }">
@@ -160,27 +191,29 @@ function host(url: string): string {
     </div>
   </section>
 
-  <!-- SENT -->
   <section aria-labelledby="sent-title">
     <div class="section-head">
-      <h2 id="sent-title">Verzonden</h2>
+      <h2 id="sent-title">Sent</h2>
       <label class="toggle">
         <input v-model="showAll" type="checkbox" />
-        Ook mislukte pogingen tonen
+        Also show failed attempts
       </label>
     </div>
 
-    <p v-if="sentLoading" class="status">Laden…</p>
+    <p v-if="sentLoading" class="status" role="status">Loading…</p>
     <p v-else-if="sentError" class="status" role="alert">{{ sentError }}</p>
-    <p v-else-if="sent.length === 0" class="status">Nog geen webmentions verzonden.</p>
+    <p v-else-if="sent.length === 0" class="status">No webmentions sent yet.</p>
 
     <div v-else class="table-wrap">
       <table>
+        <caption class="sr-only">
+          Sent webmentions
+        </caption>
         <thead>
           <tr>
-            <th scope="col">Datum</th>
-            <th scope="col">Naar</th>
-            <th scope="col">Vanuit post</th>
+            <th scope="col">Date</th>
+            <th scope="col">To</th>
+            <th scope="col">From post</th>
             <th scope="col">Status</th>
           </tr>
         </thead>
@@ -243,9 +276,14 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+  min-height: 2rem;
   font-size: 0.9rem;
-  color: var(--c-muted);
   cursor: pointer;
+}
+
+.toggle input {
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .table-wrap {

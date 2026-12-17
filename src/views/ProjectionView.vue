@@ -16,6 +16,7 @@ import 'ol/ol.css'
 import { api } from '@/api'
 import type { PlacesGeoJson } from '@/types'
 import ProjectionStage from '@/components/ProjectionStage.vue'
+import { useControls } from '@/composables/useControls'
 
 const POLL_MS = 5_000
 const HIGHLIGHT_MS = 30_000
@@ -28,10 +29,14 @@ interface Group {
   isNew: boolean
 }
 
+const { shortcutAllowed } = useControls()
+
 const mapEl = ref<HTMLDivElement | null>(null)
 const lastUpdated = ref<Date | null>(null)
 const failed = ref(false)
 const latest = ref<{ title: string; place: string } | null>(null)
+const paused = ref(false)
+const fullscreen = ref(Boolean(document.fullscreenElement))
 
 const source = new VectorSource()
 const newIds = new Set<number>()
@@ -60,6 +65,11 @@ function markerStyle(feature: FeatureLike): Style {
       stroke: new Stroke({ color: '#fff', width: 4 }),
     }),
   })
+}
+
+function scheduleNext() {
+  clearTimeout(pollTimer)
+  if (!stopped && !paused.value) pollTimer = setTimeout(poll, POLL_MS)
 }
 
 async function poll() {
@@ -116,14 +126,28 @@ async function poll() {
   } catch {
     failed.value = true
   } finally {
-    if (!stopped) pollTimer = setTimeout(poll, POLL_MS)
+    scheduleNext()
   }
 }
 
-function onKey(e: KeyboardEvent) {
-  if (e.key.toLowerCase() !== 'f') return
+function togglePause() {
+  paused.value = !paused.value
+  if (paused.value) clearTimeout(pollTimer)
+  else poll()
+}
+
+function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen()
   else document.documentElement.requestFullscreen()
+}
+
+function onFullscreenChange() {
+  fullscreen.value = Boolean(document.fullscreenElement)
+}
+
+function onKey(e: KeyboardEvent) {
+  if (!shortcutAllowed(e)) return
+  if (e.key.toLowerCase() === 'f') toggleFullscreen()
 }
 
 onMounted(() => {
@@ -134,6 +158,7 @@ onMounted(() => {
     view: new View({ center: fromLonLat([4.35, 51.0]), zoom: 8 }),
   })
   window.addEventListener('keydown', onKey)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
   poll()
 })
 
@@ -142,6 +167,7 @@ onBeforeUnmount(() => {
   clearTimeout(pollTimer)
   clearTimeout(bannerTimer)
   window.removeEventListener('keydown', onKey)
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
   map?.setTarget(undefined)
   map = null
 })
@@ -149,26 +175,50 @@ onBeforeUnmount(() => {
 
 <template>
   <ProjectionStage>
-    <div ref="mapEl" class="map" />
+    <h1 class="sr-only">Live projection map</h1>
+
+    <figure class="map-figure">
+      <div ref="mapEl" class="map" />
+      <figcaption class="sr-only">
+        Map of the places I wrote about. It updates by itself every few seconds; new posts are
+        announced.
+      </figcaption>
+    </figure>
 
     <Transition name="fade">
       <div v-if="latest" class="banner" role="status">
-        <span class="label">Nieuwe post</span>
+        <span class="label">New post</span>
         <strong>{{ latest.title }}</strong>
         <span>{{ latest.place }}</span>
       </div>
     </Transition>
 
+    <div class="controls" data-gesture-skip>
+      <button type="button" :aria-pressed="paused" @click="togglePause">
+        {{ paused ? 'Resume updates' : 'Pause updates' }}
+      </button>
+      <button type="button" :aria-pressed="fullscreen" @click="toggleFullscreen">
+        Full screen (F)
+      </button>
+    </div>
+
     <p class="corner">
-      <template v-if="failed">Verbinding verloren, opnieuw proberen…</template>
+      <template v-if="paused">Updates paused</template>
+      <template v-else-if="failed">Connection lost, trying again…</template>
       <template v-else-if="lastUpdated">
-        bijgewerkt {{ lastUpdated.toLocaleTimeString('nl-BE') }}
+        Updated {{ lastUpdated.toLocaleTimeString('en-GB') }}
       </template>
     </p>
   </ProjectionStage>
 </template>
 
 <style scoped>
+.map-figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
 .map {
   position: absolute;
   inset: 0;
@@ -196,7 +246,38 @@ onBeforeUnmount(() => {
   font-size: 0.9rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  opacity: 0.7;
+}
+
+.controls {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  gap: 0.5rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.controls:hover,
+.controls:focus-within {
+  opacity: 1;
+}
+
+.controls button {
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #fff;
+  background: #000;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.controls button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .corner {
@@ -205,7 +286,7 @@ onBeforeUnmount(() => {
   bottom: 0.5rem;
   margin: 0;
   padding: 0.125rem 0.5rem;
-  background: rgb(0 0 0 / 0.6);
+  background: rgb(0 0 0 / 0.75);
   color: #fff;
   font-size: 0.8rem;
   border-radius: 4px;
@@ -219,5 +300,13 @@ onBeforeUnmount(() => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active,
+  .fade-leave-active,
+  .controls {
+    transition: none;
+  }
 }
 </style>

@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, ApiError } from '@/api'
 import type { PostDetail } from '@/types'
 import { formatDate } from '@/utils/date'
 import WebmentionList from '@/components/WebmentionList.vue'
+
+const SITE_TITLE = 'Web Topics'
+const RESERVED_IDS = new Set(['main', 'site-nav', 'webmentions-title'])
 
 const route = useRoute()
 
@@ -13,7 +16,6 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 const heroFailed = ref(false)
 
-const originalTitle = document.title
 let requestId = 0
 
 async function load(slug: string) {
@@ -28,17 +30,19 @@ async function load(slug: string) {
     if (current !== requestId) return
 
     post.value = res.data
-    document.title = `${res.data.title} · ${originalTitle}`
+    document.title = `${res.data.title} · ${SITE_TITLE}`
   } catch (e) {
     if (current !== requestId) return
 
     error.value =
       e instanceof ApiError && e.status === 404
-        ? 'This post doesn\t exist (anymore).'
-        : "This post couln't be loaded. Try again later.."
+        ? "This post doesn't exist (anymore)."
+        : "This post couldn't be loaded. Please try again later."
   } finally {
     if (current === requestId) loading.value = false
   }
+
+  await scrollToHash()
 }
 
 watch(
@@ -49,17 +53,60 @@ watch(
   { immediate: true },
 )
 
-onBeforeUnmount(() => {
-  document.title = originalTitle
+function slugify(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+const contentHtml = computed(() => {
+  if (!post.value) return ''
+
+  const doc = new DOMParser().parseFromString(post.value.content_html, 'text/html')
+  const used = new Set(RESERVED_IDS)
+
+  doc.body.querySelectorAll('h2, h3, h4, h5, h6').forEach((heading) => {
+    const text = heading.textContent?.trim() ?? ''
+    const base = heading.id || slugify(text) || 'section'
+    let id = base
+    for (let n = 2; used.has(id); n++) id = `${base}-${n}`
+    used.add(id)
+    heading.id = id
+
+    if (heading.querySelector('a')) return
+
+    const link = doc.createElement('a')
+    link.href = `#${id}`
+    link.className = 'heading-link'
+    link.append(...Array.from(heading.childNodes))
+    heading.append(link)
+  })
+
+  return doc.body.innerHTML
 })
+
+async function scrollToHash() {
+  if (!route.hash || !post.value) return
+  await nextTick()
+  const target = document.getElementById(decodeURIComponent(route.hash.slice(1)))
+  if (!target) return
+  target.scrollIntoView({ block: 'start' })
+  target.querySelector<HTMLElement>('.heading-link')?.focus({ preventScroll: true })
+}
+
+watch(() => route.hash, scrollToHash)
 </script>
 
 <template>
-  <p v-if="loading" class="status">Loading…</p>
+  <p v-if="loading" class="status" role="status">Loading…</p>
 
   <div v-else-if="error" class="status" role="alert">
     <p>{{ error }}</p>
-    <RouterLink :to="{ name: 'home' }">Back to overview </RouterLink>
+    <RouterLink :to="{ name: 'home' }">Back to all posts</RouterLink>
   </div>
 
   <article v-else-if="post">
@@ -85,8 +132,8 @@ onBeforeUnmount(() => {
         </time>
         <span v-if="post.category">
           ·
-          <RouterLink :to="{ name: 'home', query: { categorie: post.category.slug } }">
-            {{ post.category.name }}
+          <RouterLink :to="{ name: 'home', query: { category: post.category.slug } }">
+            <span class="sr-only">Category: </span>{{ post.category.name }}
           </RouterLink>
         </span>
         <span v-if="post.place">
@@ -96,7 +143,8 @@ onBeforeUnmount(() => {
             :href="`https://www.wikidata.org/wiki/${post.place.wikidata_id}`"
             rel="noopener"
           >
-            {{ post.place.name }}
+            <span class="sr-only">Place: </span>{{ post.place.name }}
+            <span class="sr-only"> (on Wikidata)</span>
           </a>
           <template v-else>{{ post.place.name }}</template>
         </span>
@@ -105,7 +153,7 @@ onBeforeUnmount(() => {
       <p v-if="post.summary" class="summary">{{ post.summary }}</p>
     </header>
 
-    <div class="content" v-html="post.content_html" />
+    <div class="content" v-html="contentHtml" />
 
     <WebmentionList :webmentions="post.webmentions" :post-url="post.url" />
   </article>
@@ -121,11 +169,6 @@ onBeforeUnmount(() => {
   margin-bottom: var(--space);
   color: var(--c-muted);
   font-size: 0.9rem;
-  text-decoration: none;
-}
-
-.back:hover {
-  text-decoration: underline;
 }
 
 .hero {
@@ -165,6 +208,26 @@ h1 {
 
 .content {
   line-height: 1.7;
+}
+
+.content :deep(.heading-link) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.content :deep(.heading-link::after) {
+  content: ' #' / '';
+  color: var(--c-muted);
+  opacity: 0;
+}
+
+.content :deep(.heading-link:hover::after),
+.content :deep(.heading-link:focus-visible::after) {
+  opacity: 1;
+}
+
+.content :deep(.heading-link:hover) {
+  text-decoration: underline;
 }
 
 .content :deep(img) {

@@ -34,7 +34,6 @@ const KEYS: Record<GestureAction, string> = {
   palm: 'Enter',
 }
 
-/** On/off, controlled by the header button and the G key in App.vue */
 const enabled = defineModel<boolean>({ default: false })
 
 const phase = ref<Phase>('off')
@@ -49,12 +48,18 @@ const startButton = ref<HTMLButtonElement | null>(null)
 let model: HandModel | null = null
 let stream: MediaStream | null = null
 let raf = 0
-let session = 0 // bumped on every start/stop, so stale async work can bail out
+let session = 0
 let marked: HTMLElement | null = null
 let returnFocus: HTMLElement | null = null
 let repeater = new GestureRepeater()
 
-// ---- intro (once per browser session) ----
+watch(phase, (p) => {
+  document.documentElement.classList.toggle(
+    'gestures-on',
+    p === 'loading' || p === 'running' || p === 'error',
+  )
+})
+
 function introAccepted(): boolean {
   try {
     return sessionStorage.getItem(INTRO_KEY) === '1'
@@ -100,7 +105,6 @@ watch(enabled, (on) => {
   else stop()
 })
 
-// ---- camera + model ----
 async function loadModel(): Promise<HandModel> {
   if (model) return model
   const tf = await import('@tensorflow/tfjs')
@@ -138,7 +142,6 @@ async function start() {
       }),
     ])
 
-    // Turned off while loading: release the camera straight away
     if (id !== session) {
       s.getTracks().forEach((t) => t.stop())
       return
@@ -258,11 +261,15 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && phase.value === 'intro') turnOff()
 }
 
-onMounted(() => window.addEventListener('keydown', onKey))
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  if (enabled.value) open()
+})
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   stop()
+  document.documentElement.classList.remove('gestures-on')
 })
 </script>
 
@@ -271,10 +278,12 @@ onBeforeUnmount(() => {
     v-if="phase === 'intro'"
     class="gestures intro"
     role="dialog"
+    aria-modal="false"
     aria-labelledby="gesture-intro-title"
+    aria-describedby="gesture-intro-text"
   >
     <h2 id="gesture-intro-title">Gesture control</h2>
-    <p>
+    <p id="gesture-intro-text">
       Navigate this site with hand gestures in front of your webcam. To use it, you need to turn on
       your camera.
     </p>
@@ -285,7 +294,8 @@ onBeforeUnmount(() => {
     </ul>
     <p class="small">
       Hold a gesture for a moment to trigger it; keep pointing to keep moving. Everything runs in
-      your browser: no images are sent or stored. Press G to turn it on or off.
+      your browser: no images are sent or stored. Press G (or use the More page) to turn it on or
+      off.
     </p>
     <div class="buttons">
       <button ref="startButton" type="button" class="primary" @click="confirmIntro">
@@ -298,9 +308,10 @@ onBeforeUnmount(() => {
   <aside
     v-show="phase === 'loading' || phase === 'running' || phase === 'error'"
     class="gestures panel"
+    aria-label="Gesture control"
     data-gesture-skip
   >
-    <div class="preview">
+    <div class="preview" aria-hidden="true">
       <video ref="videoEl" playsinline muted />
       <canvas ref="canvasEl" />
     </div>
@@ -317,9 +328,12 @@ onBeforeUnmount(() => {
       </template>
 
       <template v-else>
-        <strong>{{ LABELS[current] }}</strong>
-        <span v-if="lastAction">last: {{ lastAction }}</span>
-        <span class="legend">👉 next · 👈 previous · 🖐️ open · G = off</span>
+        <strong aria-hidden="true">{{ LABELS[current] }}</strong>
+        <span role="status">
+          <template v-if="lastAction">Last: {{ lastAction }}</template>
+        </span>
+        <span class="legend">👉 next · 👈 previous · 🖐️ open</span>
+        <button type="button" class="off" @click="turnOff">Turn off (G)</button>
       </template>
     </div>
   </aside>
@@ -333,7 +347,7 @@ onBeforeUnmount(() => {
   z-index: 1100;
   max-width: calc(100vw - 2rem);
   padding: 0.75rem;
-  background: rgb(0 0 0 / 0.85);
+  background: rgb(0 0 0 / 0.9);
   color: #fff;
   border-radius: 8px;
   font:
@@ -363,8 +377,7 @@ onBeforeUnmount(() => {
 }
 
 .small {
-  font-size: 12px;
-  opacity: 0.8;
+  font-size: 13px;
 }
 
 .panel {
@@ -399,6 +412,7 @@ onBeforeUnmount(() => {
 .info {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.25rem;
   min-width: 10rem;
 }
@@ -412,8 +426,7 @@ onBeforeUnmount(() => {
 }
 
 .legend {
-  font-size: 12px;
-  opacity: 0.7;
+  font-size: 13px;
 }
 
 .buttons {
@@ -424,11 +437,12 @@ onBeforeUnmount(() => {
 }
 
 button {
+  min-height: 2rem;
   padding: 0.375rem 0.75rem;
   font: inherit;
   color: inherit;
   background: none;
-  border: 1px solid rgb(255 255 255 / 0.4);
+  border: 1px solid rgb(255 255 255 / 0.8);
   border-radius: 4px;
   cursor: pointer;
 }
@@ -437,6 +451,10 @@ button.primary {
   color: #111;
   background: #fff;
   border-color: #fff;
+}
+
+button.off {
+  margin-top: 0.25rem;
 }
 
 button:focus-visible {

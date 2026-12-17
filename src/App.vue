@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import ProjectionStage from '@/components/ProjectionStage.vue'
 import GestureControl from '@/components/GestureControl.vue'
@@ -12,9 +12,8 @@ const route = useRoute()
 const router = useRouter()
 const bare = computed(() => Boolean(route.meta.bare))
 
-const { beamer, gesturesOn, toggleBeamer, toggleGestures } = useControls()
+const { beamer, gesturesOn, toggleBeamer, toggleGestures, shortcutAllowed } = useControls()
 
-// ---- short on-screen hint when beamer mode changes ----
 const beamerHint = ref(false)
 let beamerHintTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -26,7 +25,21 @@ function showBeamerHint() {
 
 watch(beamer, () => showBeamerHint())
 
-// ---- hamburger menu (≤ 600px) ----
+const mainEl = ref<HTMLElement | null>(null)
+
+function focusMain() {
+  mainEl.value?.focus({ preventScroll: true })
+}
+
+watch(
+  () => route.path,
+  async (path, oldPath) => {
+    if (!oldPath || path === oldPath || route.hash) return
+    await nextTick()
+    focusMain()
+  },
+)
+
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
 
@@ -50,18 +63,14 @@ function onKey(e: KeyboardEvent) {
     return
   }
 
-  const target = e.target as HTMLElement | null
-  if (target?.closest('input, textarea, select')) return
-  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (!shortcutAllowed(e)) return
 
   const key = e.key.toLowerCase()
 
   if (key === 'b' && !bare.value) toggleBeamer()
 
-  // Works everywhere, also on bare pages without a header
   if (key === 'g') toggleGestures()
 
-  // Bare pages (projection) have no menu: H goes back to the homepage
   if (key === 'h' && bare.value) router.push({ name: 'home' })
 }
 
@@ -70,7 +79,6 @@ let stopExternalLinks: (() => void) | null = null
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   stopExternalLinks = openExternalLinksInNewTab()
-  // Reminder after a reload while beamer mode is still on
   if (beamer.value && !bare.value) showBeamerHint()
 })
 
@@ -89,55 +97,60 @@ onBeforeUnmount(() => {
       data-gesture-skip
       title="Back to the site (H)"
     >
-      ← Back
+      ← Back to the site
     </RouterLink>
     <RouterView />
   </template>
 
-  <ProjectionStage v-else :active="beamer">
-    <header class="site-header">
-      <RouterLink to="/" class="site-title">Web Topics</RouterLink>
+  <template v-else>
+    <a href="#main" class="skip-link" data-gesture-skip @click.prevent="focusMain">
+      Skip to content
+    </a>
 
-      <nav id="site-nav" :class="{ open: menuOpen }" aria-label="Main menu">
-        <RouterLink to="/">Posts</RouterLink>
-        <RouterLink :to="{ name: 'reader' }">Following</RouterLink>
-        <RouterLink :to="{ name: 'webmentions' }">Mentions</RouterLink>
-        <RouterLink :to="{ name: 'map' }">Places I've been</RouterLink>
-        <RouterLink :to="{ name: 'more' }">More</RouterLink>
-      </nav>
+    <ProjectionStage :active="beamer">
+      <header class="site-header">
+        <RouterLink to="/" class="site-title">Web Topics</RouterLink>
 
-      <button
-        ref="menuButton"
-        type="button"
-        class="menu-toggle"
-        :class="{ open: menuOpen }"
-        :aria-expanded="menuOpen"
-        aria-controls="site-nav"
-        @click="toggleMenu"
-      >
-        <span class="menu-icon" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-        <span class="sr-only">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
-      </button>
-    </header>
+        <nav id="site-nav" :class="{ open: menuOpen }" aria-label="Main menu">
+          <RouterLink to="/">Posts</RouterLink>
+          <RouterLink :to="{ name: 'reader' }">Following</RouterLink>
+          <RouterLink :to="{ name: 'webmentions' }">Mentions</RouterLink>
+          <RouterLink :to="{ name: 'map' }">Places I've been</RouterLink>
+          <RouterLink :to="{ name: 'more' }">More</RouterLink>
+        </nav>
 
-    <main class="site-main">
-      <RouterView />
-    </main>
-  </ProjectionStage>
+        <button
+          ref="menuButton"
+          type="button"
+          class="menu-toggle"
+          :class="{ open: menuOpen }"
+          :aria-expanded="menuOpen"
+          aria-controls="site-nav"
+          @click="toggleMenu"
+        >
+          <span class="menu-icon" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span class="sr-only">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
+        </button>
+      </header>
 
-  <!-- Outside the stage, so it is never warped or masked -->
-  <Transition name="hint-fade">
-    <div v-if="beamerHint && !bare" class="beamer-hint" role="status">
-      <template v-if="beamer">
-        📽️ <strong>Beamer mode on</strong> · C = corners · M = mask · Esc = done · B = off
-      </template>
-      <template v-else>📽️ <strong>Beamer mode off</strong> · B = on</template>
-    </div>
-  </Transition>
+      <main id="main" ref="mainEl" class="site-main" tabindex="-1">
+        <RouterView />
+      </main>
+    </ProjectionStage>
+
+    <Transition name="hint-fade">
+      <div v-if="beamerHint" class="beamer-hint" role="status">
+        <template v-if="beamer">
+          📽️ <strong>Beamer mode on</strong> · C = corners · M = mask · Esc = done · B = off
+        </template>
+        <template v-else>📽️ <strong>Beamer mode off</strong> · B = on</template>
+      </div>
+    </Transition>
+  </template>
 
   <GestureControl v-model="gesturesOn" />
 </template>
@@ -148,6 +161,10 @@ onBeforeUnmount(() => {
   max-width: var(--max-width);
   margin: 0 auto;
   padding: var(--space);
+}
+
+.site-main:focus {
+  outline: none;
 }
 
 .site-header {
@@ -170,14 +187,23 @@ nav {
   margin-left: auto;
 }
 
+nav a.router-link-exact-active {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 .menu-toggle {
   display: none;
   align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  justify-content: center;
   padding: 0.5rem;
   font: inherit;
   color: inherit;
   background: none;
-  border: 1px solid var(--c-border);
+  border: 1px solid currentColor;
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -228,16 +254,20 @@ nav {
   transform: rotate(-45deg);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1200;
+  padding: 0.5rem 1rem;
+  color: #fff;
+  background: #000;
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 
 .beamer-hint {
@@ -255,7 +285,6 @@ nav {
     14px/1.4 system-ui,
     sans-serif;
   text-align: center;
-  /* Never block clicks on the page or the corner/mask editor */
   pointer-events: none;
 }
 
@@ -297,7 +326,8 @@ nav {
 @media (prefers-reduced-motion: reduce) {
   .menu-icon span,
   .hint-fade-enter-active,
-  .hint-fade-leave-active {
+  .hint-fade-leave-active,
+  .bare-back {
     transition: none;
   }
 }
@@ -318,5 +348,40 @@ nav {
 .bare-back:hover,
 .bare-back:focus-visible {
   opacity: 1;
+}
+</style>
+
+<style>
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+html {
+  scroll-padding-block: 4rem;
+}
+
+html.gestures-on {
+  scroll-padding-bottom: 18rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
 </style>

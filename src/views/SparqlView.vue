@@ -24,7 +24,7 @@ onMounted(async () => {
     const res = await api<{ data: SparqlQuery[] }>('/sparql/queries')
     queries.value = res.data
   } catch {
-    listError.value = 'The list of queries couldn\t be loaded.'
+    listError.value = "The list of queries couldn't be loaded."
   }
 })
 
@@ -57,17 +57,17 @@ async function run(name: string) {
 
 function errorMessage(e: unknown): string {
   if (!(e instanceof ApiError)) {
-    return 'Lost connection to the server. Check you internet connection.'
+    return "Couldn't reach the server. Check your internet connection."
   }
   switch (e.status) {
     case 503:
-      return "The SPARQL-endpoint isn't responding, try again in a few minutes."
+      return "The SPARQL endpoint isn't responding. Please try again in a few minutes."
     case 502:
-      return 'The SPARQL-endpoint ran into an error while running this query.'
+      return 'The SPARQL endpoint ran into an error while running this query.'
     case 404:
-      return 'This query doesn\t exist.'
+      return "This query doesn't exist."
     default:
-      return `Something went wrong... (HTTP ${e.status}).`
+      return `Something went wrong (HTTP ${e.status}).`
   }
 }
 
@@ -103,8 +103,8 @@ function shorten(uri: string): string {
 <template>
   <h1>SPARQL queries</h1>
   <p class="intro">
-    Mijn blogdata als linked data (RDF), bevraagd met SPARQL op een eigen Fuseki-triplestore. Kies
-    een query om ze live uit te voeren.
+    My blog data as linked data (RDF), queried with SPARQL on my own Fuseki triplestore. Choose a
+    query to run it live.
   </p>
 
   <p v-if="listError" class="status" role="alert">{{ listError }}</p>
@@ -119,32 +119,38 @@ function shorten(uri: string): string {
       <option v-for="q in queries" :key="q.name" :value="q.name">{{ q.title }}</option>
     </select>
     <button type="button" :disabled="!selected || loading" @click="selected && run(selected)">
-      Opnieuw uitvoeren
+      Run again
     </button>
   </div>
 
-  <p v-if="loading" class="status">Query wordt uitgevoerd…</p>
+  <p v-if="loading" class="status" role="status">Running the query…</p>
 
   <div v-else-if="error" class="error" role="alert">
     <p>{{ error }}</p>
-    <button v-if="selected" type="button" @click="run(selected)">Opnieuw proberen</button>
+    <button v-if="selected" type="button" @click="run(selected)">Try again</button>
   </div>
 
   <template v-else-if="result">
     <h2>{{ result.title }}</h2>
 
     <details class="query">
-      <summary>Toon de SPARQL-query</summary>
+      <summary>Show the SPARQL query</summary>
       <pre><code>{{ result.query }}</code></pre>
     </details>
 
-    <p class="status">
-      {{ result.count }} {{ result.count === 1 ? 'resultaat' : 'resultaten' }}
+    <p class="status" role="status">
+      {{ result.count }} {{ result.count === 1 ? 'result' : 'results' }}
       <template v-if="durationMs !== null"> · {{ durationMs }} ms</template>
     </p>
 
-    <div v-if="result.count > 0" class="table-wrap">
+    <div v-if="result.count > 0" class="table-wrap" tabindex="0" aria-labelledby="results-caption">
       <table>
+        <caption id="results-caption" class="sr-only">
+          Results of the query:
+          {{
+            result.title
+          }}
+        </caption>
         <thead>
           <tr>
             <th scope="col" class="num">#</th>
@@ -156,7 +162,7 @@ function shorten(uri: string): string {
             <td class="num">{{ i + 1 }}</td>
             <td v-for="v in result.vars" :key="v">
               <template v-if="row[v] === undefined">
-                <span class="unbound" title="Geen waarde (OPTIONAL)">—</span>
+                <span class="unbound" aria-label="No value">—</span>
               </template>
               <a v-else-if="isUri(row[v])" :href="row[v]" :title="row[v]" rel="noopener">
                 {{ shorten(row[v]) }}
@@ -203,8 +209,9 @@ h2 {
 
 select,
 button {
+  min-height: 2.25rem;
   padding: 0.375rem 0.75rem;
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-text);
   border-radius: var(--radius);
   background: var(--c-surface);
   color: var(--c-text);

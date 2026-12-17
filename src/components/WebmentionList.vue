@@ -13,8 +13,8 @@ type GroupKey = keyof WebmentionGroups['counts']
 const labels: Record<GroupKey, [one: string, many: string]> = {
   likes: ['like', 'likes'],
   reposts: ['repost', 'reposts'],
-  replies: ['reactie', 'reacties'],
-  mentions: ['vermelding', 'vermeldingen'],
+  replies: ['reply', 'replies'],
+  mentions: ['mention', 'mentions'],
 }
 
 const countList = computed(() =>
@@ -26,14 +26,12 @@ const countList = computed(() =>
 
 const total = computed(() => countList.value.reduce((sum, c) => sum + c.count, 0))
 
-// likes + reposts: only a row of faces
 const faceGroups = computed(() =>
   (['likes', 'reposts'] as const)
     .map((key) => ({ key, title: labels[key][1], items: props.webmentions[key] }))
     .filter((g) => g.items.length > 0),
 )
 
-// replies + mentions: with text
 const textGroups = computed(() =>
   (['replies', 'mentions'] as const)
     .map((key) => ({ key, title: labels[key][1], items: props.webmentions[key] }))
@@ -45,7 +43,7 @@ function authorName(w: Webmention): string {
   try {
     return new URL(w.author.url ?? w.source).hostname
   } catch {
-    return 'Onbekend'
+    return 'Unknown'
   }
 }
 
@@ -69,8 +67,8 @@ function dateOf(w: Webmention): string {
     </ul>
 
     <p v-if="total === 0" class="empty">
-      Nog geen webmentions. Schreef je ergens over deze post? Link naar
-      <code>{{ postUrl }}</code> en stuur een webmention.
+      No webmentions yet. Did you write about this post somewhere? Link to
+      <code>{{ postUrl }}</code> and send a webmention.
     </p>
 
     <div v-for="g in faceGroups" :key="g.key" class="group">
@@ -117,13 +115,14 @@ function dateOf(w: Webmention): string {
             <span v-else>{{ authorName(w) }}</span>
           </p>
 
-          <!-- external content: always as text, never v-html -->
           <p v-if="w.content" class="text">{{ w.content }}</p>
 
           <p class="meta">
             <time :datetime="dateOf(w)">{{ formatDate(dateOf(w)) }}</time>
             ·
-            <a :href="w.source" rel="nofollow ugc noopener">bekijk origineel</a>
+            <a :href="w.source" rel="nofollow ugc noopener">
+              View original<span class="sr-only"> by {{ authorName(w) }}</span>
+            </a>
           </p>
         </li>
       </ol>

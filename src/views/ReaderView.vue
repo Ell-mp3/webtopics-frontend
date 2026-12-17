@@ -45,13 +45,17 @@ const error = ref<string | null>(null)
 
 const brokenImages = ref(new Set<string>())
 
-function queryNumber(value: unknown): number | null {
-  const n = Number(Array.isArray(value) ? value[0] : value)
-  return Number.isInteger(n) && n > 0 ? n : null
+function queryNumber(...keys: string[]): number | null {
+  for (const key of keys) {
+    const value = route.query[key]
+    const n = Number(Array.isArray(value) ? value[0] : value)
+    if (Number.isInteger(n) && n > 0) return n
+  }
+  return null
 }
 
-const selected = computed(() => queryNumber(route.query.bron))
-const page = computed(() => queryNumber(route.query.pagina) ?? 1)
+const selected = computed(() => queryNumber('source', 'bron'))
+const page = computed(() => queryNumber('page', 'pagina') ?? 1)
 
 const selectedSource = computed(
   () => data.value?.sources.find((s) => s.id === selected.value) ?? null,
@@ -65,7 +69,7 @@ const moreLink = computed(() => {
   const href = source.site_url ?? source.url
   return {
     href,
-    text: isYoutube(href) ? 'Watch more?' : `Read more?`,
+    text: isYoutube(href) ? `Watch more on ${source.title}` : `Read more on ${source.title}`,
   }
 })
 
@@ -95,8 +99,7 @@ async function load() {
     const result = await api<ReaderResponse>(qs ? `/reader?${qs}` : '/reader')
     if (id === requestId) data.value = result
   } catch {
-    if (id === requestId)
-      error.value = 'De feeds konden niet geladen worden. Probeer het later opnieuw.'
+    if (id === requestId) error.value = "The feeds couldn't be loaded. Please try again later."
   } finally {
     if (id === requestId) loading.value = false
   }
@@ -107,8 +110,8 @@ watch([selected, page], load, { immediate: true })
 function go(source: number | null, newPage = 1) {
   router.push({
     query: {
-      ...(source ? { bron: String(source) } : {}),
-      ...(newPage > 1 ? { pagina: String(newPage) } : {}),
+      ...(source ? { source: String(source) } : {}),
+      ...(newPage > 1 ? { page: String(newPage) } : {}),
     },
   })
 }
@@ -126,15 +129,15 @@ function titleOf(item: ReaderItem): string {
   try {
     return new URL(item.url).hostname
   } catch {
-    return '(zonder titel)'
+    return '(untitled)'
   }
 }
 </script>
 
 <template>
-  <h1>Reader</h1>
-  <p class="intro">The newest posts on blogs I follow via RSS!</p>
-  <p v-if="loading && !data" class="status">Feeds ophalen…</p>
+  <h1>Following</h1>
+  <p class="intro">The newest posts on blogs I follow via RSS.</p>
+  <p v-if="loading && !data" class="status" role="status">Loading the feeds…</p>
 
   <div v-else-if="error" class="status" role="alert">
     <p>{{ error }}</p>
@@ -152,9 +155,9 @@ function titleOf(item: ReaderItem): string {
       </ul>
     </div>
 
-    <div v-if="data.sources.length > 1" class="filters" role="group" aria-label="Filter op bron">
+    <div v-if="data.sources.length > 1" class="filters" role="group" aria-label="Filter by source">
       <button type="button" :aria-pressed="selected === null" @click="go(null)">
-        Alles ({{ data.meta.total_all }})
+        All ({{ data.meta.total_all }})
       </button>
       <button
         v-for="s in data.sources"
@@ -167,7 +170,7 @@ function titleOf(item: ReaderItem): string {
       </button>
     </div>
 
-    <p v-if="data.items.length === 0" class="status">No posts found.</p>
+    <p v-if="data.items.length === 0" class="status" role="status">No posts found.</p>
 
     <ol v-else class="items" :class="{ busy: loading }" :aria-busy="loading">
       <li
@@ -217,30 +220,33 @@ function titleOf(item: ReaderItem): string {
       <a :href="moreLink.href" rel="noopener">{{ moreLink.text }}</a>
     </p>
 
-    <nav v-if="data.meta.last_page > 1" class="pagination" aria-label="Paginering">
+    <nav v-if="data.meta.last_page > 1" class="pagination" aria-label="Pagination">
       <button
         type="button"
         :disabled="data.meta.current_page <= 1 || loading"
         @click="go(selected, data.meta.current_page - 1)"
       >
-        ← Nieuwer
+        ← Newer<span class="sr-only"> posts</span>
       </button>
-      <span>Pagina {{ data.meta.current_page }} van {{ data.meta.last_page }}</span>
+      <span>Page {{ data.meta.current_page }} of {{ data.meta.last_page }}</span>
       <button
         type="button"
         :disabled="data.meta.current_page >= data.meta.last_page || loading"
         @click="go(selected, data.meta.current_page + 1)"
       >
-        Ouder →
+        Older<span class="sr-only"> posts</span> →
       </button>
     </nav>
 
-    <section v-if="data.sources.length" class="sources">
-      <h2>Gevolgde feeds</h2>
+    <section v-if="data.sources.length" class="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Feeds I follow</h2>
       <ul>
         <li v-for="s in data.sources" :key="s.id">
           <a :href="s.site_url ?? s.url" rel="noopener">{{ s.title }}</a>
-          · <a :href="s.url" rel="noopener" class="feed-link">feed</a>
+          ·
+          <a :href="s.url" rel="noopener" class="feed-link">
+            feed<span class="sr-only"> of {{ s.title }}</span>
+          </a>
         </li>
       </ul>
     </section>
@@ -286,10 +292,10 @@ h1 {
   margin: var(--space) 0;
 }
 
-.filters button,
-.pagination button {
+button {
+  min-height: 2rem;
   padding: 0.25rem 0.75rem;
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-text);
   border-radius: var(--radius);
   background: var(--c-surface);
   color: var(--c-text);
@@ -355,14 +361,6 @@ h1 {
   font-size: 1.1rem;
 }
 
-.item h2 a {
-  text-decoration: none;
-}
-
-.item h2 a:hover {
-  text-decoration: underline;
-}
-
 .meta {
   margin: 0.25rem 0 0.5rem;
   color: var(--c-muted);
@@ -414,6 +412,12 @@ h1 {
 
 .feed-link {
   color: var(--c-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .items {
+    transition: none;
+  }
 }
 
 @media (max-width: 480px) {
